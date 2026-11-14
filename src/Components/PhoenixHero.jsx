@@ -1,15 +1,15 @@
 import { useRef, useEffect, useState, useContext, useCallback } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
 import { Link } from "react-router-dom";
 import { Calendar, ArrowUpRight } from "lucide-react";
 import ThemeContext from "../context/themeContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Total pre-rendered WebP alpha frames for the cinematic scroll sequence
-const TOTAL_FRAMES = 120;
+// Total pre-rendered WebP alpha frames
+const TOTAL_HOVER_FRAMES = 96;
+const TOTAL_FLIGHT_FRAMES = 120;
 
 // Fallback events in case API is cold-starting
 const FALLBACK_EVENTS = [
@@ -47,17 +47,17 @@ export default function PhoenixHero() {
   const containerRef = useRef(null);
   const heroSectionRef = useRef(null);
 
-  // Stages
-  const hoverStageRef = useRef(null);
-  const canvasStageRef = useRef(null);
-
-  // Idle Hover Video (100% transparent VP9 with alpha, exact 8.50s seamless flap period)
-  const hoverVidRef = useRef(null);
-
-  // High-performance HTML5 Canvas for zero-lag, instant 60fps bidirectional scroll scrubbing
+  // Single Unified Canvas Engine (100% Native Alpha - Zero Black Box, Zero Video Player Desync)
   const canvasRef = useRef(null);
-  const framesRef = useRef([]);
-  const currentFrameIdxRef = useRef(0);
+  const hoverFramesRef = useRef([]);
+  const flightFramesRef = useRef([]);
+
+  // Playback state
+  const isHoveringRef = useRef(true);
+  const hoverFrameIdxRef = useRef(0);
+  const flightFrameIdxRef = useRef(0);
+  const lastHoverTimeRef = useRef(0);
+  const rafIdRef = useRef(null);
 
   // UI Elements
   const wordmarkRef = useRef(null);
@@ -73,40 +73,82 @@ export default function PhoenixHero() {
   // Staggered letters for IGNITE
   const letters = ["I", "G", "N", "I", "T", "E"];
 
-  // Fast frame renderer on canvas
-  const renderFrame = useCallback((index) => {
-    currentFrameIdxRef.current = index;
+  // Frame drawer onto canvas
+  const drawFrame = useCallback((img) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const img = framesRef.current[index];
-    if (!img || !img.complete || img.naturalWidth === 0) return;
+    if (!ctx || !img || !img.complete || img.naturalWidth === 0) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   }, []);
 
-  // Preload all 120 transparent WebP frames into memory for instantaneous response
+  // Preload Hover Frames (96 seamless 4.0s flapping loop frames)
   useEffect(() => {
     const images = [];
     let loadedCount = 0;
 
-    for (let i = 1; i <= TOTAL_FRAMES; i++) {
+    for (let i = 1; i <= TOTAL_HOVER_FRAMES; i++) {
       const img = new Image();
       const num = String(i).padStart(3, "0");
-      img.src = `/phoenix_frames/frame_${num}.webp`;
+      img.src = `/phoenix_hover_frames/hover_${num}.webp`;
       img.onload = () => {
         loadedCount++;
-        if (loadedCount === 1 || currentFrameIdxRef.current === i - 1) {
-          // Immediately draw onto canvas
-          renderFrame(currentFrameIdxRef.current);
+        // Immediately paint the first frame as soon as it arrives
+        if (loadedCount === 1 && isHoveringRef.current) {
+          drawFrame(img);
         }
       };
       images.push(img);
     }
-    framesRef.current = images;
-  }, [renderFrame]);
+    hoverFramesRef.current = images;
+  }, [drawFrame]);
+
+  // Preload Flight Frames (120 cinematic scrub frames)
+  useEffect(() => {
+    const images = [];
+    for (let i = 1; i <= TOTAL_FLIGHT_FRAMES; i++) {
+      const img = new Image();
+      const num = String(i).padStart(3, "0");
+      img.src = `/phoenix_frames/frame_${num}.webp`;
+      images.push(img);
+    }
+    flightFramesRef.current = images;
+  }, []);
+
+  // Idle Hover 24fps Animation Loop (smooth, zero-lag, instant pause on scroll)
+  useEffect(() => {
+    let active = true;
+
+    const tick = (timestamp) => {
+      if (!active) return;
+
+      if (isHoveringRef.current) {
+        if (!lastHoverTimeRef.current) lastHoverTimeRef.current = timestamp;
+        const elapsed = timestamp - lastHoverTimeRef.current;
+
+        // 24 frames per second (~41.6ms per frame)
+        if (elapsed >= 41.6) {
+          lastHoverTimeRef.current = timestamp - (elapsed % 41.6);
+          hoverFrameIdxRef.current = (hoverFrameIdxRef.current + 1) % TOTAL_HOVER_FRAMES;
+          const img = hoverFramesRef.current[hoverFrameIdxRef.current];
+          if (img && img.complete) {
+            drawFrame(img);
+          }
+        }
+      }
+
+      rafIdRef.current = requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      active = false;
+      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
+    };
+  }, [drawFrame]);
 
   // Fetch real upcoming events from club backend API
   useEffect(() => {
@@ -140,71 +182,50 @@ export default function PhoenixHero() {
     fetchClubEvents();
   }, []);
 
+  // GSAP ScrollTrigger Choreography (Cinematic flight scrub and clean page unlock)
   useEffect(() => {
-    // Lenis Smooth Scroll Integration
-    const lenis = new Lenis({
-      duration: 1.4,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    });
-
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    const rafId = requestAnimationFrame(raf);
-
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add((time) => lenis.raf(time * 1000));
-    gsap.ticker.lagSmoothing(0);
-
-    const hoverVid = hoverVidRef.current;
-
-    // Start hover loop immediately
-    if (hoverVid) {
-      hoverVid.currentTime = 0;
-      hoverVid.play().catch(() => {});
-    }
-
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: heroSectionRef.current,
           start: "top top",
-          end: "+=380%",
+          end: "+=260%",
           pin: true,
-          scrub: 0.5,
+          scrub: 0.6,
           onUpdate: (self) => {
             const p = self.progress;
 
-            // Idle Hover Zone at top
-            if (p < 0.03) {
-              if (hoverVid && hoverVid.paused) {
-                hoverVid.play().catch(() => {});
-              }
+            // Idle Hover Zone at the very top (progress < 0.02)
+            if (p < 0.02) {
+              isHoveringRef.current = true;
             } else {
               // Active Cinematic Flight & Transformation Zone
-              if (hoverVid && !hoverVid.paused) {
-                hoverVid.pause();
-              }
+              isHoveringRef.current = false;
 
-              // Map scroll progress (0.03 to 0.88) to frame index 0 to 119:
-              // 0s-3s takeoff, 3s-5.5s floating feather, 5.5s-9s flame vortex, 9s-12s emblem lock, 12s-15s glow
-              const progressInFlight = Math.min(1, Math.max(0, (p - 0.03) / 0.82));
+              // Map scroll progress (0.02 to 0.88) across the 120 flight frames:
+              // 0-25%: ascending takeoff
+              // 25-50%: floating feather drifting down
+              // 50-75%: cosmic flame vortex
+              // 75-100%: Rotaract phoenix emblem formation & locked radiance
+              const progressInFlight = Math.min(1, Math.max(0, (p - 0.02) / 0.86));
               const frameIdx = Math.min(
-                TOTAL_FRAMES - 1,
-                Math.floor(progressInFlight * (TOTAL_FRAMES - 1))
+                TOTAL_FLIGHT_FRAMES - 1,
+                Math.floor(progressInFlight * (TOTAL_FLIGHT_FRAMES - 1))
               );
-              renderFrame(frameIdx);
+              flightFrameIdxRef.current = frameIdx;
+              const img = flightFramesRef.current[frameIdx];
+              if (img && img.complete) {
+                drawFrame(img);
+              }
             }
           },
         },
       });
 
-      // 1. Initial UI Elements Dissolve immediately as scroll begins (0.0 to 0.10)
+      // 1. Initial UI Elements Dissolve immediately as scroll begins (0.0 to 0.12)
       tl.to(
         [leftHeroContentRef.current, rightHeroCardsRef.current, scrollIndicatorRef.current],
-        { opacity: 0, y: -30, duration: 0.08, ease: "power2.out" },
+        { opacity: 0, y: -25, duration: 0.1, ease: "power2.out" },
         0
       );
 
@@ -213,7 +234,7 @@ export default function PhoenixHero() {
         letterRefs.current.filter(Boolean),
         {
           y: 0,
-          duration: 0.06,
+          duration: 0.08,
           ease: "power2.out",
         },
         0
@@ -222,43 +243,32 @@ export default function PhoenixHero() {
       tl.to(
         wordmarkRef.current,
         {
-          scale: 0.90,
+          scale: 0.92,
           opacity: 0,
-          duration: 0.08,
+          duration: 0.1,
           ease: "power2.inOut",
         },
         0
       );
 
-      // 2. Crossfade from Idle Hover Stage to Flight Canvas Stage (0.0 to 0.06)
-      if (hoverStageRef.current) {
+      // (b) Subtle camera elevation on the canvas as the phoenix ascends
+      if (canvasRef.current) {
         tl.to(
-          hoverStageRef.current,
-          { opacity: 0, duration: 0.06, ease: "power2.out" },
-          0
+          canvasRef.current,
+          {
+            scale: 1.35,
+            duration: 0.6,
+            ease: "power1.inOut",
+          },
+          0.1
         );
       }
-
-      if (canvasStageRef.current) {
-        tl.fromTo(
-          canvasStageRef.current,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.06, ease: "power2.in" },
-          0
-        );
-      }
-
-      // 3. Keep emblem shining proud at 85% to 100% progress before unpinning
-      // At 1.0, the pin releases and smoothly continues into RotaractClubLayout!
     }, containerRef);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      gsap.ticker.remove(lenis.raf);
       ctx.revert();
     };
-  }, [renderFrame]);
+  }, [drawFrame]);
 
   const isDark = theme === "dark";
 
@@ -300,7 +310,7 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Layer 1: Stylized IGNITE Wordmark (Crisp, High-Contrast with Solar Glow, NO dirty gray blur) */}
+        {/* Layer 1: Stylized IGNITE Wordmark (Crisp, High-Contrast with Solar Glow) */}
         <div
           ref={wordmarkRef}
           className="absolute inset-x-0 bottom-[14vh] sm:bottom-[16vh] md:bottom-[18vh] flex items-center justify-center pointer-events-none select-none transition-colors duration-500"
@@ -334,35 +344,17 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Layer 2A: Idle Hover Video Stage (100% Transparent VP9 Alpha - NO black box in dark mode!) */}
-        {/* Full majestic scale gives prominent commanding presence! */}
+        {/* Layer 2: Single Unified Phoenix Canvas Engine */}
+        {/* 100% Native Alpha Transparency — ZERO black box on dark or light backgrounds! */}
+        {/* Scaled prominently so the majestic bird commands the center of the hero viewport! */}
         <div
-          ref={hoverStageRef}
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center z-20"
-        >
-          <video
-            ref={hoverVidRef}
-            src="/phoenix_hover_transparent.webm"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            className="w-full h-full object-contain object-center scale-[0.96] sm:scale-[1.0] md:scale-[1.04] pointer-events-none"
-          />
-        </div>
-
-        {/* Layer 2B: Cinematic Flight & Transformation Canvas Stage (Takeoff -> Floating Feather -> Flame Vortex -> Emblem) */}
-        {/* Scrubbed with 100% instant 60fps/120fps hardware speed, 0 dropped frames, 100% alpha transparency */}
-        <div
-          ref={canvasStageRef}
-          className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center opacity-0 z-20"
         >
           <canvas
             ref={canvasRef}
             width={1280}
             height={720}
-            className="w-full h-full object-contain object-center scale-[0.96] sm:scale-[1.0] md:scale-[1.04] pointer-events-none"
+            className="w-full h-full object-contain object-center scale-[1.20] sm:scale-[1.28] md:scale-[1.35] pointer-events-none"
           />
         </div>
 

@@ -256,7 +256,7 @@ export default function PhoenixHero() {
         tl.to(
           canvasRef.current,
           {
-            scale: 1.35,
+            scale: 1.18,
             duration: 0.6,
             ease: "power1.inOut",
           },
@@ -278,7 +278,7 @@ export default function PhoenixHero() {
         ref={heroSectionRef}
         className="relative h-screen w-full overflow-hidden flex items-center justify-center bg-background text-foreground transition-colors duration-500"
       >
-        {/* Layer 0: Real Cinematic Photorealistic Backgrounds (Light = Natural Sky & Clouds, Dark = Cosmic Space Nebula) */}
+        {/* Layer 0: Real Cinematic Photorealistic Backgrounds with Cinematic Atmospheric Depth */}
         <div ref={atmosphericBgRef} className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0">
           {/* Light Mode: Photographic Daytime Sky & Naturally Dispersed Asymmetrical Clouds */}
           <div
@@ -289,23 +289,27 @@ export default function PhoenixHero() {
             <img
               src="/sky_clouds_bg.jpg"
               alt="Day Sky Background"
-              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.05] blur-[1.5px] opacity-75"
             />
+            {/* Atmospheric diffusion: soft warm solar glow */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_75%_at_50%_45%,rgba(255,255,255,0.4)_0%,rgba(253,248,243,0.85)_100%)] pointer-events-none" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background/90 via-background/40 to-transparent pointer-events-none" />
           </div>
 
-          {/* Dark Mode: Deep Space Cosmic Nebula & Starfield */}
+          {/* Dark Mode: Deep Space Cosmic Nebula & Starfield (Soft cinematic depth-of-field & translucent veil) */}
           <div
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
               isDark ? "opacity-100" : "opacity-0"
             }`}
           >
+            <div className="absolute inset-0 bg-[#050814]" />
             <img
               src="/cosmic_nebula_bg.jpg"
               alt="Cosmic Space Nebula Background"
-              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.05] blur-[1.5px] opacity-75"
             />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_40%,rgba(2,6,23,0.75)_100%)] pointer-events-none" />
+            {/* Atmospheric veil: recedes background into deep cosmic distance so the glowing phoenix pops */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_75%_at_50%_45%,rgba(5,8,20,0.45)_0%,rgba(2,6,23,0.88)_100%)] pointer-events-none" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background via-background/50 to-transparent pointer-events-none" />
           </div>
         </div>
@@ -346,7 +350,7 @@ export default function PhoenixHero() {
 
         {/* Layer 2: Single Unified Phoenix Canvas Engine */}
         {/* 100% Native Alpha Transparency — ZERO black box on dark or light backgrounds! */}
-        {/* Scaled prominently so the majestic bird commands the center of the hero viewport! */}
+        {/* Sweet spot scale: grand, majestic, commanding presence with high pixel crispness! */}
         <div
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center z-20"
         >
@@ -354,7 +358,7 @@ export default function PhoenixHero() {
             ref={canvasRef}
             width={1280}
             height={720}
-            className="w-full h-full object-contain object-center scale-[1.20] sm:scale-[1.28] md:scale-[1.35] pointer-events-none"
+            className="w-full h-full object-contain object-center scale-[1.05] sm:scale-[1.10] md:scale-[1.14] pointer-events-none transition-transform duration-300"
           />
         </div>
 

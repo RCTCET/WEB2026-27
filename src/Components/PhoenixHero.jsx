@@ -9,11 +9,11 @@ import RotaractClubLayout from "./heroSection";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Exact hover loop & fly scrub timestamps for V4 master
+// Exact hover loop & fly scrub timestamps for tight, action-packed V4 master
 const HOVER_START = 0.0;
 const HOVER_END = 10.0;
 const SCROLL_START = 10.0;
-const TOTAL_DURATION = 24.5;
+const TOTAL_DURATION = 22.25;
 
 // Fallback events in case API is cold-starting
 const FALLBACK_EVENTS = [
@@ -61,6 +61,11 @@ export default function PhoenixHero() {
   const homeContentRef = useRef(null);
   const atmosphericBgRef = useRef(null);
   const isScrubbingRef = useRef(false);
+  const themeRef = useRef(theme);
+
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
 
   // Dynamic Upcoming Events State
   const [liveEvents, setLiveEvents] = useState(FALLBACK_EVENTS);
@@ -157,39 +162,47 @@ export default function PhoenixHero() {
           scrub: 0.6,
           // Magnetic checkpoints
           snap: {
-            snapTo: [0, 0.45, 0.78, 1.0],
+            snapTo: [0, 0.40, 0.74, 1.0],
             duration: { min: 0.25, max: 0.6 },
             delay: 0.1,
             ease: "power2.inOut",
           },
           onUpdate: (self) => {
             const p = self.progress;
+            const currentTheme = themeRef.current;
+            const activeVid = currentTheme === "dark" ? video : lightVideo;
 
             // Top hover idle zone
             if (p < 0.02) {
               if (isScrubbingRef.current) {
                 isScrubbingRef.current = false;
-                video.currentTime = HOVER_START;
-                video.play().catch(() => {});
-                if (lightVideo) {
-                  lightVideo.currentTime = HOVER_START;
-                  lightVideo.play().catch(() => {});
+                if (activeVid) {
+                  activeVid.currentTime = HOVER_START;
+                  activeVid.play().catch(() => {});
                 }
               }
             } else {
               isScrubbingRef.current = true;
-              if (!video.paused) video.pause();
+              if (video && !video.paused) video.pause();
               if (lightVideo && !lightVideo.paused) lightVideo.pause();
 
-              // Map progress from 0.02 to 0.76 into video scrub time (3.42s to 9.8s)
-              const videoProgress = Math.min(1, Math.max(0, (p - 0.02) / 0.74));
+              // Map progress from 0.02 to 0.74 into video scrub time (10.0s to 22.2s)
+              const videoProgress = Math.min(1, Math.max(0, (p - 0.02) / 0.72));
               const targetTime = SCROLL_START + videoProgress * (TOTAL_DURATION - SCROLL_START);
 
-              if (Math.abs(video.currentTime - targetTime) > 0.03) {
-                video.currentTime = targetTime;
-              }
-              if (lightVideo && Math.abs(lightVideo.currentTime - targetTime) > 0.03) {
-                lightVideo.currentTime = targetTime;
+              // Non-blocking seek: only seek the active video to avoid stalling the decoder
+              if (activeVid && !activeVid.seeking) {
+                if (Math.abs(activeVid.currentTime - targetTime) > 0.03) {
+                  if ("fastSeek" in activeVid) {
+                    try {
+                      activeVid.fastSeek(targetTime);
+                    } catch {
+                      activeVid.currentTime = targetTime;
+                    }
+                  } else {
+                    activeVid.currentTime = targetTime;
+                  }
+                }
               }
             }
           },
@@ -357,7 +370,7 @@ export default function PhoenixHero() {
             muted
             playsInline
             preload="auto"
-            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-700 ${
+            className={`absolute inset-0 w-full h-full object-contain object-center scale-[0.76] sm:scale-[0.78] md:scale-[0.80] pointer-events-none transition-all duration-500 ${
               isDark ? "opacity-100" : "opacity-0"
             }`}
             style={{
@@ -372,7 +385,7 @@ export default function PhoenixHero() {
             muted
             playsInline
             preload="auto"
-            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-700 ${
+            className={`absolute inset-0 w-full h-full object-contain object-center scale-[0.76] sm:scale-[0.78] md:scale-[0.80] pointer-events-none transition-all duration-500 ${
               !isDark ? "opacity-100" : "opacity-0"
             }`}
           />

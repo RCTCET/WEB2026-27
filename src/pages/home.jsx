@@ -6,6 +6,7 @@ import { MomentsFrame } from '../Components/Moments';
 import Legacy from '../Components/legacy'
 import EndeavorsCarousel from '../Components/EndeavorsCarousel'
 import Anantya from '../Components/aboutSection';
+import RotaractClubLayout from "../Components/heroSection";
 import { Magazine } from '../Components/Magazine';
 import { lazy } from "react";
 
@@ -25,6 +26,11 @@ const Home = () => {
 
       {/* Interactive Phoenix Hero Scrub Experience */}
       <PhoenixHero />
+
+      {/* The Past Home Page (Rotaract Club Showcase with Photo Slideshow) */}
+      <div className="relative w-full z-0 min-h-screen">
+        <RotaractClubLayout />
+      </div>
 
       {/* Original Website Content Sections (Preserved completely intact) */}
       <div className="-mt-12 md:-mt-20 relative z-10 flex flex-col w-full">

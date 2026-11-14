@@ -44,15 +44,13 @@ export default function PhoenixHero() {
   const containerRef = useRef(null);
   const heroSectionRef = useRef(null);
   
-  // Dedicated stages for hover loop and cinematic fly sequence
+  // Stages
   const hoverStageRef = useRef(null);
   const flyStageRef = useRef(null);
   
-  // Videos
-  const hoverDarkVidRef = useRef(null);
-  const hoverLightVidRef = useRef(null);
-  const flyDarkVidRef = useRef(null);
-  const flyLightVidRef = useRef(null);
+  // Single transparent WebM video elements (works with 100% native alpha in both Light and Dark mode!)
+  const hoverVidRef = useRef(null);
+  const flyVidRef = useRef(null);
 
   // UI Elements
   const wordmarkRef = useRef(null);
@@ -62,10 +60,9 @@ export default function PhoenixHero() {
   const scrollIndicatorRef = useRef(null);
   const atmosphericBgRef = useRef(null);
 
-  const themeRef = useRef(theme);
-  useEffect(() => {
-    themeRef.current = theme;
-  }, [theme]);
+  // Non-blocking seek synchronization
+  const targetFlyTimeRef = useRef(0);
+  const isSeekingFlyRef = useRef(false);
 
   // Dynamic Upcoming Events State
   const [liveEvents, setLiveEvents] = useState(FALLBACK_EVENTS);
@@ -73,7 +70,7 @@ export default function PhoenixHero() {
   // Staggered letters for IGNITE
   const letters = ["I", "G", "N", "I", "T", "E"];
 
-  // Fetch real upcoming events from the club's backend API (or cache)
+  // Fetch real upcoming events from club backend API
   useEffect(() => {
     const fetchClubEvents = async () => {
       try {
@@ -106,9 +103,9 @@ export default function PhoenixHero() {
   }, []);
 
   useEffect(() => {
-    // Lenis Smooth Scroll
+    // Lenis Smooth Scroll Integration
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.4,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
@@ -117,61 +114,70 @@ export default function PhoenixHero() {
       lenis.raf(time);
       requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    const rafId = requestAnimationFrame(raf);
 
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
 
-    // Initial play for hover loops
-    if (hoverDarkVidRef.current) hoverDarkVidRef.current.play().catch(() => {});
-    if (hoverLightVidRef.current) hoverLightVidRef.current.play().catch(() => {});
+    const hoverVid = hoverVidRef.current;
+    const flyVid = flyVidRef.current;
+
+    // Start hover loop immediately
+    if (hoverVid) {
+      hoverVid.currentTime = 0;
+      hoverVid.play().catch(() => {});
+    }
+
+    // Seek listener to prevent any dropped scroll updates
+    const handleFlySeeked = () => {
+      isSeekingFlyRef.current = false;
+      if (flyVid && Math.abs(flyVid.currentTime - targetFlyTimeRef.current) > 0.08) {
+        isSeekingFlyRef.current = true;
+        flyVid.currentTime = targetFlyTimeRef.current;
+      }
+    };
+
+    if (flyVid) {
+      flyVid.addEventListener("seeked", handleFlySeeked);
+    }
 
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: heroSectionRef.current,
           start: "top top",
-          end: "+=280%",
+          end: "+=380%",
           pin: true,
-          scrub: 0.5,
+          scrub: 0.6,
           onUpdate: (self) => {
             const p = self.progress;
-            const currentTheme = themeRef.current;
-            const isDarkMode = currentTheme === "dark";
 
-            const activeHover = isDarkMode ? hoverDarkVidRef.current : hoverLightVidRef.current;
-            const activeFly = isDarkMode ? flyDarkVidRef.current : flyLightVidRef.current;
-
-            // Idle Hover Zone at the very top
+            // Idle Hover Zone at top
             if (p < 0.02) {
-              if (activeFly && !activeFly.paused) {
-                activeFly.pause();
-                activeFly.currentTime = 0;
+              if (flyVid && !flyVid.paused) {
+                flyVid.pause();
+                flyVid.currentTime = 0;
               }
-              if (activeHover && activeHover.paused) {
-                activeHover.play().catch(() => {});
+              if (hoverVid && hoverVid.paused) {
+                hoverVid.play().catch(() => {});
               }
             } else {
-              // Active Flight & Transformation Zone
-              if (activeHover && !activeHover.paused) {
-                activeHover.pause();
+              // Active Cinematic Flight & Transformation Zone
+              if (hoverVid && !hoverVid.paused) {
+                hoverVid.pause();
               }
 
-              // Duration of fly video is 15.0s (0 to 3s flight, 3s to 5.5s feather, 5.5s to 9s vortex, 9s to 12s emblem lock)
+              // Full 15.0s video:
+              // 0s-3s takeoff, 3s-5.5s floating feather, 5.5s-9s flame vortex, 9s-12s emblem lock, 12s-15s glow
               const flyDuration = 14.8;
-              const targetTime = Math.min(flyDuration, Math.max(0, ((p - 0.03) / 0.79) * flyDuration));
+              const mappedTime = Math.min(flyDuration, Math.max(0, ((p - 0.05) / 0.82) * flyDuration));
+              targetFlyTimeRef.current = mappedTime;
 
-              if (activeFly) {
-                // Keep video tightly synced without decoder stalls
-                if (Math.abs(activeFly.currentTime - targetTime) > 0.4) {
-                  activeFly.currentTime = targetTime;
-                }
-                if (activeFly.paused && p < 0.85) {
-                  activeFly.play().catch(() => {});
-                }
-                if (p >= 0.85 && !activeFly.paused) {
-                  activeFly.pause();
+              if (flyVid) {
+                if (!isSeekingFlyRef.current && Math.abs(flyVid.currentTime - mappedTime) > 0.08) {
+                  isSeekingFlyRef.current = true;
+                  flyVid.currentTime = mappedTime;
                 }
               }
             }
@@ -179,42 +185,40 @@ export default function PhoenixHero() {
         },
       });
 
-      // 1. Initial UI Elements Dissolve immediately as scroll begins (0.0 to 0.08)
-      // This guarantees "IGNITE" and text NEVER overlap with bird flight or emblem!
+      // 1. Initial UI Elements Dissolve immediately as scroll begins (0.0 to 0.07)
       tl.to(
         [leftHeroContentRef.current, rightHeroCardsRef.current, scrollIndicatorRef.current],
-        { opacity: 0, y: -25, duration: 0.08, ease: "power2.out" },
+        { opacity: 0, y: -25, duration: 0.07, ease: "power2.out" },
         0
       );
 
-      // (a) Zigzag letters converge to horizontal center line
+      // (a) Zigzag letters converge to center line and dissolve
       tl.to(
         letterRefs.current.filter(Boolean),
         {
           y: 0,
-          duration: 0.06,
+          duration: 0.05,
           ease: "power2.out",
         },
         0
       );
 
-      // (b) Wordmark fades out cleanly within the first 8% of scroll
       tl.to(
         wordmarkRef.current,
         {
-          scale: 0.88,
+          scale: 0.90,
           opacity: 0,
-          duration: 0.08,
+          duration: 0.07,
           ease: "power2.inOut",
         },
         0
       );
 
-      // 2. Seamless Stage Crossfade: Hover Loop fades out, Fly Video fades in (0 to 0.08)
+      // 2. Crossfade from Hover Stage to Flight Stage (0.0 to 0.06)
       if (hoverStageRef.current) {
         tl.to(
           hoverStageRef.current,
-          { opacity: 0, duration: 0.08, ease: "power2.out" },
+          { opacity: 0, duration: 0.06, ease: "power2.out" },
           0
         );
       }
@@ -223,13 +227,20 @@ export default function PhoenixHero() {
         tl.fromTo(
           flyStageRef.current,
           { opacity: 0 },
-          { opacity: 1, duration: 0.08, ease: "power2.in" },
+          { opacity: 1, duration: 0.06, ease: "power2.in" },
           0
         );
       }
+
+      // 3. Keep emblem shining proud at 88% to 100% progress before unpinning
+      // At 1.0, the pin releases and smoothly continues into RotaractClubLayout!
     }, containerRef);
 
     return () => {
+      cancelAnimationFrame(rafId);
+      if (flyVid) {
+        flyVid.removeEventListener("seeked", handleFlySeeked);
+      }
       lenis.destroy();
       gsap.ticker.remove(lenis.raf);
       ctx.revert();
@@ -244,9 +255,9 @@ export default function PhoenixHero() {
         ref={heroSectionRef}
         className="relative h-screen w-full overflow-hidden flex items-center justify-center bg-background text-foreground transition-colors duration-500"
       >
-        {/* Layer 0: Real Cinematic Photorealistic Backgrounds (Light = Natural Sky & Organic Clouds, Dark = Cosmic Space Nebula) */}
+        {/* Layer 0: Real Cinematic Photorealistic Backgrounds (Light = Natural Sky & Clouds, Dark = Cosmic Space Nebula) */}
         <div ref={atmosphericBgRef} className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0">
-          {/* Light Mode: Real Photographic Daytime Sky & Naturally Dispersed Asymmetrical Clouds */}
+          {/* Light Mode: Photographic Daytime Sky & Naturally Dispersed Asymmetrical Clouds */}
           <div
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
               !isDark ? "opacity-100" : "opacity-0"
@@ -257,11 +268,10 @@ export default function PhoenixHero() {
               alt="Day Sky Background"
               className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
             />
-            {/* Subtle warm atmospheric horizon gradient to blend with website page base */}
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background/90 via-background/40 to-transparent pointer-events-none" />
           </div>
 
-          {/* Dark Mode: Real Astrophotography Deep Space Nebula & Sparkling Starfield */}
+          {/* Dark Mode: Deep Space Cosmic Nebula & Starfield */}
           <div
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
               isDark ? "opacity-100" : "opacity-0"
@@ -272,12 +282,12 @@ export default function PhoenixHero() {
               alt="Cosmic Space Nebula Background"
               className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
             />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_45%,rgba(2,6,23,0.75)_100%)] pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_40%,rgba(2,6,23,0.75)_100%)] pointer-events-none" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background via-background/50 to-transparent pointer-events-none" />
           </div>
         </div>
 
-        {/* Layer 1: Exact IGNITE Elemental Wordmark (Crisp, High-Contrast with Clean Golden Solar Glow, NO dirty gray blur) */}
+        {/* Layer 1: Stylized IGNITE Wordmark (Crisp, High-Contrast with Solar Glow, NO dirty gray blur) */}
         <div
           ref={wordmarkRef}
           className="absolute inset-x-0 bottom-[14vh] sm:bottom-[16vh] md:bottom-[18vh] flex items-center justify-center pointer-events-none select-none transition-colors duration-500"
@@ -311,78 +321,41 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Layer 2A: Idle Hover Video Stage (100% 60FPS seamless hardware loop at top) */}
-        {/* Zoomed out framing (scale-[0.68]) makes feathers and flame ring ultra-sharp */}
+        {/* Layer 2A: Idle Hover Video Stage (100% Transparent Alpha - NO black box in dark mode!) */}
+        {/* Full majestic scale (scale-[0.92] sm:scale-[0.96] md:scale-[1.0]) gives prominent commanding presence! */}
         <div
           ref={hoverStageRef}
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center z-20"
         >
-          {/* Dark Mode Hover Video */}
           <video
-            ref={hoverDarkVidRef}
-            src="/phoenix_hover_dark.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            className={`absolute inset-0 w-full h-full object-contain object-center scale-[0.66] sm:scale-[0.68] md:scale-[0.70] max-h-[72vh] pointer-events-none transition-opacity duration-500 ${
-              isDark ? "opacity-100" : "opacity-0"
-            }`}
-            style={{
-              mixBlendMode: "screen",
-            }}
-          />
-
-          {/* Light Mode Hover Video (VP9 with Alpha Channel) */}
-          <video
-            ref={hoverLightVidRef}
+            ref={hoverVidRef}
             src="/phoenix_hover_transparent.webm"
             autoPlay
             loop
             muted
             playsInline
             preload="auto"
-            className={`absolute inset-0 w-full h-full object-contain object-center scale-[0.66] sm:scale-[0.68] md:scale-[0.70] max-h-[72vh] pointer-events-none transition-opacity duration-500 ${
-              !isDark ? "opacity-100" : "opacity-0"
-            }`}
+            className="w-full h-full object-contain object-center scale-[0.92] sm:scale-[0.96] md:scale-[1.0] lg:scale-[1.02] pointer-events-none"
           />
         </div>
 
         {/* Layer 2B: Cinematic Flight & Transformation Stage (Takeoff -> Floating Feather -> Flame Vortex -> Emblem) */}
+        {/* Full 15s sequence scrubbed smoothly by scroll with zero dropped frames */}
         <div
           ref={flyStageRef}
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center opacity-0 z-20"
         >
-          {/* Dark Mode Fly Video */}
           <video
-            ref={flyDarkVidRef}
-            src="/phoenix_fly_dark.mp4"
-            muted
-            playsInline
-            preload="auto"
-            className={`absolute inset-0 w-full h-full object-contain object-center scale-[0.66] sm:scale-[0.68] md:scale-[0.70] max-h-[72vh] pointer-events-none transition-opacity duration-500 ${
-              isDark ? "opacity-100" : "opacity-0"
-            }`}
-            style={{
-              mixBlendMode: "screen",
-            }}
-          />
-
-          {/* Light Mode Fly Video (VP9 with Alpha Channel) */}
-          <video
-            ref={flyLightVidRef}
+            ref={flyVidRef}
             src="/phoenix_fly_transparent.webm"
             muted
             playsInline
             preload="auto"
-            className={`absolute inset-0 w-full h-full object-contain object-center scale-[0.66] sm:scale-[0.68] md:scale-[0.70] max-h-[72vh] pointer-events-none transition-opacity duration-500 ${
-              !isDark ? "opacity-100" : "opacity-0"
-            }`}
+            className="w-full h-full object-contain object-center scale-[0.92] sm:scale-[0.96] md:scale-[1.0] lg:scale-[1.02] pointer-events-none"
           />
         </div>
 
-        {/* Layer 3: Split-Screen Editorial & Upcoming Events (Leaves Phoenix Center Completely Clear!) */}
+        {/* Layer 3: Split-Screen Editorial & Upcoming Events (Leaves Center Majestic Phoenix Clear!) */}
         <div className="absolute inset-0 z-30 pointer-events-none flex items-center justify-between px-6 sm:px-10 md:px-14">
           {/* Left Hero Editorial Column */}
           <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto">

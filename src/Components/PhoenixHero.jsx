@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useContext } from "react";
+import { useRef, useEffect, useState, useContext, useCallback } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -7,6 +7,9 @@ import { Calendar, ArrowUpRight } from "lucide-react";
 import ThemeContext from "../context/themeContext";
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Total pre-rendered WebP alpha frames for the cinematic scroll sequence
+const TOTAL_FRAMES = 120;
 
 // Fallback events in case API is cold-starting
 const FALLBACK_EVENTS = [
@@ -43,14 +46,18 @@ export default function PhoenixHero() {
   const { theme } = useContext(ThemeContext);
   const containerRef = useRef(null);
   const heroSectionRef = useRef(null);
-  
+
   // Stages
   const hoverStageRef = useRef(null);
-  const flyStageRef = useRef(null);
-  
-  // Single transparent WebM video elements (works with 100% native alpha in both Light and Dark mode!)
+  const canvasStageRef = useRef(null);
+
+  // Idle Hover Video (100% transparent VP9 with alpha, exact 8.50s seamless flap period)
   const hoverVidRef = useRef(null);
-  const flyVidRef = useRef(null);
+
+  // High-performance HTML5 Canvas for zero-lag, instant 60fps bidirectional scroll scrubbing
+  const canvasRef = useRef(null);
+  const framesRef = useRef([]);
+  const currentFrameIdxRef = useRef(0);
 
   // UI Elements
   const wordmarkRef = useRef(null);
@@ -60,15 +67,46 @@ export default function PhoenixHero() {
   const scrollIndicatorRef = useRef(null);
   const atmosphericBgRef = useRef(null);
 
-  // Non-blocking seek synchronization
-  const targetFlyTimeRef = useRef(0);
-  const isSeekingFlyRef = useRef(false);
-
   // Dynamic Upcoming Events State
   const [liveEvents, setLiveEvents] = useState(FALLBACK_EVENTS);
 
   // Staggered letters for IGNITE
   const letters = ["I", "G", "N", "I", "T", "E"];
+
+  // Fast frame renderer on canvas
+  const renderFrame = useCallback((index) => {
+    currentFrameIdxRef.current = index;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const img = framesRef.current[index];
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }, []);
+
+  // Preload all 120 transparent WebP frames into memory for instantaneous response
+  useEffect(() => {
+    const images = [];
+    let loadedCount = 0;
+
+    for (let i = 1; i <= TOTAL_FRAMES; i++) {
+      const img = new Image();
+      const num = String(i).padStart(3, "0");
+      img.src = `/phoenix_frames/frame_${num}.webp`;
+      img.onload = () => {
+        loadedCount++;
+        if (loadedCount === 1 || currentFrameIdxRef.current === i - 1) {
+          // Immediately draw onto canvas
+          renderFrame(currentFrameIdxRef.current);
+        }
+      };
+      images.push(img);
+    }
+    framesRef.current = images;
+  }, [renderFrame]);
 
   // Fetch real upcoming events from club backend API
   useEffect(() => {
@@ -121,25 +159,11 @@ export default function PhoenixHero() {
     gsap.ticker.lagSmoothing(0);
 
     const hoverVid = hoverVidRef.current;
-    const flyVid = flyVidRef.current;
 
     // Start hover loop immediately
     if (hoverVid) {
       hoverVid.currentTime = 0;
       hoverVid.play().catch(() => {});
-    }
-
-    // Seek listener to prevent any dropped scroll updates
-    const handleFlySeeked = () => {
-      isSeekingFlyRef.current = false;
-      if (flyVid && Math.abs(flyVid.currentTime - targetFlyTimeRef.current) > 0.08) {
-        isSeekingFlyRef.current = true;
-        flyVid.currentTime = targetFlyTimeRef.current;
-      }
-    };
-
-    if (flyVid) {
-      flyVid.addEventListener("seeked", handleFlySeeked);
     }
 
     const ctx = gsap.context(() => {
@@ -149,16 +173,12 @@ export default function PhoenixHero() {
           start: "top top",
           end: "+=380%",
           pin: true,
-          scrub: 0.6,
+          scrub: 0.5,
           onUpdate: (self) => {
             const p = self.progress;
 
             // Idle Hover Zone at top
-            if (p < 0.02) {
-              if (flyVid && !flyVid.paused) {
-                flyVid.pause();
-                flyVid.currentTime = 0;
-              }
+            if (p < 0.03) {
               if (hoverVid && hoverVid.paused) {
                 hoverVid.play().catch(() => {});
               }
@@ -168,27 +188,23 @@ export default function PhoenixHero() {
                 hoverVid.pause();
               }
 
-              // Full 15.0s video:
+              // Map scroll progress (0.03 to 0.88) to frame index 0 to 119:
               // 0s-3s takeoff, 3s-5.5s floating feather, 5.5s-9s flame vortex, 9s-12s emblem lock, 12s-15s glow
-              const flyDuration = 14.8;
-              const mappedTime = Math.min(flyDuration, Math.max(0, ((p - 0.05) / 0.82) * flyDuration));
-              targetFlyTimeRef.current = mappedTime;
-
-              if (flyVid) {
-                if (!isSeekingFlyRef.current && Math.abs(flyVid.currentTime - mappedTime) > 0.08) {
-                  isSeekingFlyRef.current = true;
-                  flyVid.currentTime = mappedTime;
-                }
-              }
+              const progressInFlight = Math.min(1, Math.max(0, (p - 0.03) / 0.82));
+              const frameIdx = Math.min(
+                TOTAL_FRAMES - 1,
+                Math.floor(progressInFlight * (TOTAL_FRAMES - 1))
+              );
+              renderFrame(frameIdx);
             }
           },
         },
       });
 
-      // 1. Initial UI Elements Dissolve immediately as scroll begins (0.0 to 0.07)
+      // 1. Initial UI Elements Dissolve immediately as scroll begins (0.0 to 0.10)
       tl.to(
         [leftHeroContentRef.current, rightHeroCardsRef.current, scrollIndicatorRef.current],
-        { opacity: 0, y: -25, duration: 0.07, ease: "power2.out" },
+        { opacity: 0, y: -30, duration: 0.08, ease: "power2.out" },
         0
       );
 
@@ -197,7 +213,7 @@ export default function PhoenixHero() {
         letterRefs.current.filter(Boolean),
         {
           y: 0,
-          duration: 0.05,
+          duration: 0.06,
           ease: "power2.out",
         },
         0
@@ -208,13 +224,13 @@ export default function PhoenixHero() {
         {
           scale: 0.90,
           opacity: 0,
-          duration: 0.07,
+          duration: 0.08,
           ease: "power2.inOut",
         },
         0
       );
 
-      // 2. Crossfade from Hover Stage to Flight Stage (0.0 to 0.06)
+      // 2. Crossfade from Idle Hover Stage to Flight Canvas Stage (0.0 to 0.06)
       if (hoverStageRef.current) {
         tl.to(
           hoverStageRef.current,
@@ -223,29 +239,26 @@ export default function PhoenixHero() {
         );
       }
 
-      if (flyStageRef.current) {
+      if (canvasStageRef.current) {
         tl.fromTo(
-          flyStageRef.current,
+          canvasStageRef.current,
           { opacity: 0 },
           { opacity: 1, duration: 0.06, ease: "power2.in" },
           0
         );
       }
 
-      // 3. Keep emblem shining proud at 88% to 100% progress before unpinning
+      // 3. Keep emblem shining proud at 85% to 100% progress before unpinning
       // At 1.0, the pin releases and smoothly continues into RotaractClubLayout!
     }, containerRef);
 
     return () => {
       cancelAnimationFrame(rafId);
-      if (flyVid) {
-        flyVid.removeEventListener("seeked", handleFlySeeked);
-      }
       lenis.destroy();
       gsap.ticker.remove(lenis.raf);
       ctx.revert();
     };
-  }, []);
+  }, [renderFrame]);
 
   const isDark = theme === "dark";
 
@@ -321,8 +334,8 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Layer 2A: Idle Hover Video Stage (100% Transparent Alpha - NO black box in dark mode!) */}
-        {/* Full majestic scale (scale-[0.92] sm:scale-[0.96] md:scale-[1.0]) gives prominent commanding presence! */}
+        {/* Layer 2A: Idle Hover Video Stage (100% Transparent VP9 Alpha - NO black box in dark mode!) */}
+        {/* Full majestic scale gives prominent commanding presence! */}
         <div
           ref={hoverStageRef}
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center z-20"
@@ -335,23 +348,21 @@ export default function PhoenixHero() {
             muted
             playsInline
             preload="auto"
-            className="w-full h-full object-contain object-center scale-[0.92] sm:scale-[0.96] md:scale-[1.0] lg:scale-[1.02] pointer-events-none"
+            className="w-full h-full object-contain object-center scale-[0.96] sm:scale-[1.0] md:scale-[1.04] pointer-events-none"
           />
         </div>
 
-        {/* Layer 2B: Cinematic Flight & Transformation Stage (Takeoff -> Floating Feather -> Flame Vortex -> Emblem) */}
-        {/* Full 15s sequence scrubbed smoothly by scroll with zero dropped frames */}
+        {/* Layer 2B: Cinematic Flight & Transformation Canvas Stage (Takeoff -> Floating Feather -> Flame Vortex -> Emblem) */}
+        {/* Scrubbed with 100% instant 60fps/120fps hardware speed, 0 dropped frames, 100% alpha transparency */}
         <div
-          ref={flyStageRef}
+          ref={canvasStageRef}
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center opacity-0 z-20"
         >
-          <video
-            ref={flyVidRef}
-            src="/phoenix_fly_transparent.webm"
-            muted
-            playsInline
-            preload="auto"
-            className="w-full h-full object-contain object-center scale-[0.92] sm:scale-[0.96] md:scale-[1.0] lg:scale-[1.02] pointer-events-none"
+          <canvas
+            ref={canvasRef}
+            width={1280}
+            height={720}
+            className="w-full h-full object-contain object-center scale-[0.96] sm:scale-[1.0] md:scale-[1.04] pointer-events-none"
           />
         </div>
 

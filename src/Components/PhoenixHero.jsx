@@ -9,11 +9,11 @@ import RotaractClubLayout from "./heroSection";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Exact hover loop timestamps from our verified editorial master
-const HOVER_START = 2.17;
-const HOVER_END = 3.42;
-const SCROLL_START = 3.42;
-const TOTAL_DURATION = 9.8;
+// Exact hover loop & fly scrub timestamps for V4 master
+const HOVER_START = 0.0;
+const HOVER_END = 10.0;
+const SCROLL_START = 10.0;
+const TOTAL_DURATION = 24.5;
 
 // Fallback events in case API is cold-starting
 const FALLBACK_EVENTS = [
@@ -353,11 +353,11 @@ export default function PhoenixHero() {
           {/* Dark Mode Video */}
           <video
             ref={videoRef}
-            src="/phoenix_master.mp4"
+            src="/phoenix_v4_dark.mp4"
             muted
             playsInline
             preload="auto"
-            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none scale-[0.88] transition-opacity duration-700 ${
+            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-700 ${
               isDark ? "opacity-100" : "opacity-0"
             }`}
             style={{
@@ -368,11 +368,11 @@ export default function PhoenixHero() {
           {/* Light Mode Video (Hardware-accelerated VP9 with native Alpha Channel - pure radiant fire in the sky) */}
           <video
             ref={lightVideoRef}
-            src="/phoenix_light_transparent.webm"
+            src="/phoenix_v4_transparent.webm"
             muted
             playsInline
             preload="auto"
-            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none scale-[0.88] transition-opacity duration-700 ${
+            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-opacity duration-700 ${
               !isDark ? "opacity-100" : "opacity-0"
             }`}
           />

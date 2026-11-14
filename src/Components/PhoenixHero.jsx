@@ -59,6 +59,7 @@ export default function PhoenixHero() {
   const rightHeroCardsRef = useRef(null);
   const scrollIndicatorRef = useRef(null);
   const homeContentRef = useRef(null);
+  const atmosphericBgRef = useRef(null);
   const isScrubbingRef = useRef(false);
 
   // Dynamic Upcoming Events State
@@ -229,10 +230,18 @@ export default function PhoenixHero() {
       );
 
       // 3. At 76% scroll progress (Phoenix emblem locked):
-      // Clean crossfade: FADE OUT the phoenix video canvas, and FADE IN the original home page!
+      // Clean crossfade: FADE OUT the phoenix video canvas & background, and FADE IN the original home page!
       if (videoStageRef.current) {
         tl.to(
           videoStageRef.current,
+          { opacity: 0, duration: 0.22, ease: "power2.inOut" },
+          0.76
+        );
+      }
+
+      if (atmosphericBgRef.current) {
+        tl.to(
+          atmosphericBgRef.current,
           { opacity: 0, duration: 0.22, ease: "power2.inOut" },
           0.76
         );
@@ -268,7 +277,7 @@ export default function PhoenixHero() {
         className="relative h-screen w-full overflow-hidden flex items-center justify-center bg-background text-foreground transition-colors duration-500"
       >
         {/* Layer 0: Thematic Atmospheric Backgrounds (Light = Sky & Clouds, Dark = Cosmic Void & Stars) */}
-        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0">
+        <div ref={atmosphericBgRef} className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0">
           {/* Light Mode: Sky & Drifting Clouds Atmosphere */}
           <div
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
@@ -378,7 +387,7 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Layer 1: Exact IGNITE Elemental Wordmark (Crisp, High-Contrast White in Dark Mode) */}
+        {/* Layer 1: Exact IGNITE Elemental Wordmark (Crisp, High-Contrast with Vibrant Flame Glow) */}
         <div
           ref={wordmarkRef}
           className="absolute inset-x-0 bottom-[14vh] sm:bottom-[16vh] md:bottom-[18vh] flex items-center justify-center pointer-events-none select-none transition-colors duration-500"
@@ -393,17 +402,17 @@ export default function PhoenixHero() {
                 <span
                   key={idx}
                   ref={(el) => (letterRefs.current[idx] = el)}
-                  className={`font-black text-[9vw] sm:text-[8vw] md:text-[6.8vw] lg:text-[6vw] leading-none uppercase select-none transition-transform duration-300 tracking-wider font-sans ${
-                    isDark ? "text-white" : "text-[#1F100B]"
+                  className={`font-black text-[9.5vw] sm:text-[8.5vw] md:text-[7.2vw] lg:text-[6.5vw] leading-none uppercase select-none transition-transform duration-300 tracking-wider font-sans drop-shadow-2xl ${
+                    isDark ? "text-white" : "text-[#100703]"
                   }`}
                   style={{
                     transform: `translateY(${zigzagY}px)`,
                     WebkitTextStroke: isDark
-                      ? "1px rgba(255, 255, 255, 0.4)"
-                      : "1px rgba(234, 88, 12, 0.35)",
+                      ? "1.5px rgba(255, 255, 255, 0.7)"
+                      : "1.5px rgba(234, 88, 12, 0.6)",
                     textShadow: isDark
-                      ? "0 0 25px rgba(255, 255, 255, 0.4), 0 0 50px rgba(234, 88, 12, 0.3)"
-                      : "0 2px 15px rgba(255, 255, 255, 0.9), 0 4px 25px rgba(234, 88, 12, 0.2)",
+                      ? "0 0 25px rgba(255, 255, 255, 0.6), 0 0 50px rgba(249, 115, 22, 0.5), 0 4px 15px rgba(0, 0, 0, 0.8)"
+                      : "0 0 30px rgba(255, 255, 255, 0.95), 0 2px 15px rgba(234, 88, 12, 0.45), 0 4px 20px rgba(0, 0, 0, 0.15)",
                   }}
                 >
                   {char}
@@ -548,10 +557,10 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Layer 4: Original Home Page (RotaractClubLayout) - Clean Crossfade on Checkpoint 4 */}
+        {/* Layer 4: Original Home Page (RotaractClubLayout) - Clean Fullscreen Crossfade on Checkpoint 4 */}
         <div
           ref={homeContentRef}
-          className="absolute inset-0 z-40 opacity-0 pointer-events-none transition-all duration-300"
+          className="absolute inset-0 w-full h-full z-40 bg-background opacity-0 pointer-events-none"
         >
           <RotaractClubLayout />
         </div>

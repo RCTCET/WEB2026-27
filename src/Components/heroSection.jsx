@@ -34,7 +34,7 @@ export default function RotaractClubLayout() {
     <div className="relative h-screen w-full overflow-hidden flex items-center justify-center">
 
       {/* Background Slideshow using Framer Motion for smooth crossfade */}
-      <AnimatePresence mode="popLayout">
+      <AnimatePresence>
         <motion.img
           key={bgIndex}
           initial={{ opacity: 0 }}

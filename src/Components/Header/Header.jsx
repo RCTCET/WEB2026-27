@@ -85,8 +85,8 @@ function Header() {
   return (
     <header
       className={`sticky z-[100] transition-all duration-500 ease-in-out ${isScrolled
-        ? "top-4 mx-auto w-[95vw] lg:w-[90vw] xl:w-[85vw] rounded-full shadow-2xl py-2 px-6 md:px-8 lg:px-10 bg-card/80 backdrop-blur-2xl border border-primary/20"
-        : "top-0 mx-auto w-full rounded-none shadow-md py-4 px-6 md:px-8 lg:px-10 bg-card/95 backdrop-blur-md border-b border-primary/10"
+        ? "top-4 mx-auto w-[95vw] lg:w-[90vw] xl:w-[85vw] rounded-full shadow-[0_8px_25px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.5)] py-2 px-6 md:px-8 lg:px-10 bg-card/85 backdrop-blur-2xl border border-primary/20"
+        : "top-0 mx-auto w-full rounded-none shadow-sm py-4 px-6 md:px-8 lg:px-10 bg-card/95 backdrop-blur-md border-b border-primary/10"
         }`}
     >
       <div className="max-w-screen-xl mx-auto flex justify-between items-center relative">

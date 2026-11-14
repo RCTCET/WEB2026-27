@@ -276,331 +276,37 @@ export default function PhoenixHero() {
         ref={heroSectionRef}
         className="relative h-screen w-full overflow-hidden flex items-center justify-center bg-background text-foreground transition-colors duration-500"
       >
-        {/* Layer 0: Thematic Atmospheric Backgrounds (Light = Sky & Volumetric Clouds, Dark = Cosmic Nebula, Stars & Rising Embers) */}
+        {/* Layer 0: Real Cinematic Photorealistic Backgrounds (Light = Natural Sky & Organic Asymmetric Clouds, Dark = Deep Space Cosmic Nebula) */}
         <div ref={atmosphericBgRef} className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0">
-          {/* Keyframe styles for organic cloud drift and cosmic starlight */}
-          <style>{`
-            @keyframes driftCloud1 {
-              0%, 100% { transform: translate3d(0, 0, 0); }
-              50% { transform: translate3d(45px, -8px, 0); }
-            }
-            @keyframes driftCloud2 {
-              0%, 100% { transform: translate3d(0, 0, 0); }
-              50% { transform: translate3d(-50px, 10px, 0); }
-            }
-            @keyframes driftCloud3 {
-              0%, 100% { transform: translate3d(0, 0, 0); }
-              50% { transform: translate3d(35px, 6px, 0); }
-            }
-            @keyframes driftCloud4 {
-              0%, 100% { transform: translate3d(0, 0, 0); }
-              50% { transform: translate3d(-40px, -6px, 0); }
-            }
-            @keyframes sparkleTwinkle {
-              0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); }
-              50% { opacity: 1; transform: scale(1.3) rotate(90deg); }
-            }
-            @keyframes emberRise {
-              0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
-              20% { opacity: 0.9; }
-              80% { opacity: 0.75; }
-              100% { transform: translate3d(25px, -180px, 0) scale(1.1); opacity: 0; }
-            }
-          `}</style>
-
-          {/* Light Mode: Vivid Blue Day Sky & Volumetric Clouds */}
+          {/* Light Mode: Real Photographic Daytime Sky & Naturally Dispersed Asymmetrical Clouds */}
           <div
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
               !isDark ? "opacity-100" : "opacity-0"
             }`}
           >
-            {/* 1. Rich Celestial Day Sky Gradient */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0284c7] via-[#38bdf8] via-30% via-[#bae6fd] via-60% to-[#fdf8f3]" />
-
-            {/* 2. Golden Solar Flare / Sun Aura radiating from behind Phoenix & Flaming Halo */}
-            <div className="absolute top-[20%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[950px] h-[650px] bg-[radial-gradient(ellipse_at_center,rgba(254,240,138,0.75)_0%,rgba(253,186,116,0.45)_35%,rgba(186,230,253,0.2)_65%,transparent_80%)] rounded-full blur-3xl pointer-events-none animate-[pulse_6s_ease-in-out_infinite]" />
-
-            {/* 3. Volumetric Clouds System */}
-            <div className="absolute inset-0">
-              {/* Cloud Formation 1 - Upper Left Sweeping Cumulus */}
-              <div
-                className="absolute top-[5%] -left-10 w-[520px] h-[220px]"
-                style={{ animation: "driftCloud1 24s ease-in-out infinite" }}
-              >
-                <svg
-                  viewBox="0 0 500 200"
-                  className="w-full h-full filter drop-shadow-[0_16px_32px_rgba(2,132,199,0.28)]"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="cGrad1" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
-                      <stop offset="70%" stopColor="#F0F9FF" stopOpacity="0.95" />
-                      <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.9" />
-                    </linearGradient>
-                    <linearGradient id="cShadow1" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.55" />
-                      <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0.75" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M60 145 C40 145 20 130 20 105 C20 80 45 65 70 70 C80 42 120 22 165 32 C195 10 245 15 275 42 C305 20 355 25 385 52 C425 52 455 78 455 110 C455 140 425 150 395 150 Z"
-                    fill="url(#cShadow1)"
-                    transform="translate(0, 10)"
-                    filter="blur(4px)"
-                  />
-                  <path
-                    d="M60 145 C40 145 20 130 20 105 C20 80 45 65 70 70 C80 42 120 22 165 32 C195 10 245 15 275 42 C305 20 355 25 385 52 C425 52 455 78 455 110 C455 140 425 150 395 150 Z"
-                    fill="url(#cGrad1)"
-                  />
-                </svg>
-              </div>
-
-              {/* Cloud Formation 2 - Upper Right Sunlit Cloud Bank */}
-              <div
-                className="absolute top-[8%] -right-16 w-[560px] h-[240px]"
-                style={{ animation: "driftCloud2 28s ease-in-out infinite" }}
-              >
-                <svg
-                  viewBox="0 0 540 220"
-                  className="w-full h-full filter drop-shadow-[0_18px_36px_rgba(2,132,199,0.25)]"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="cGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
-                      <stop offset="65%" stopColor="#F8FAFC" stopOpacity="0.94" />
-                      <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.88" />
-                    </linearGradient>
-                    <linearGradient id="cShadow2" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.5" />
-                      <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.7" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M70 155 C45 155 25 135 25 110 C25 82 52 68 80 72 C92 45 135 22 185 34 C220 12 275 16 310 44 C342 22 395 28 430 56 C472 56 505 82 505 115 C505 148 472 160 440 160 Z"
-                    fill="url(#cShadow2)"
-                    transform="translate(0, 10)"
-                    filter="blur(4px)"
-                  />
-                  <path
-                    d="M70 155 C45 155 25 135 25 110 C25 82 52 68 80 72 C92 45 135 22 185 34 C220 12 275 16 310 44 C342 22 395 28 430 56 C472 56 505 82 505 115 C505 148 472 160 440 160 Z"
-                    fill="url(#cGrad2)"
-                  />
-                </svg>
-              </div>
-
-              {/* Cloud Formation 3 - Mid-Left Flank Cloud */}
-              <div
-                className="absolute top-[44%] -left-20 w-[480px] h-[200px]"
-                style={{ animation: "driftCloud3 32s ease-in-out infinite" }}
-              >
-                <svg
-                  viewBox="0 0 460 180"
-                  className="w-full h-full filter drop-shadow-[0_12px_24px_rgba(2,132,199,0.2)]"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="cGrad3" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.94" />
-                      <stop offset="70%" stopColor="#F0F9FF" stopOpacity="0.9" />
-                      <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.82" />
-                    </linearGradient>
-                    <linearGradient id="cShadow3" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.5" />
-                      <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0.65" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M50 130 C30 130 15 115 15 95 C15 72 38 60 60 62 C70 38 105 20 148 28 C175 10 218 12 245 36 C270 18 312 22 340 46 C375 46 405 68 405 95 C405 125 375 135 348 135 Z"
-                    fill="url(#cShadow3)"
-                    transform="translate(0, 8)"
-                    filter="blur(3px)"
-                  />
-                  <path
-                    d="M50 130 C30 130 15 115 15 95 C15 72 38 60 60 62 C70 38 105 20 148 28 C175 10 218 12 245 36 C270 18 312 22 340 46 C375 46 405 68 405 95 C405 125 375 135 348 135 Z"
-                    fill="url(#cGrad3)"
-                  />
-                </svg>
-              </div>
-
-              {/* Cloud Formation 4 - Mid-Right Flank Cloud */}
-              <div
-                className="absolute top-[48%] -right-16 w-[490px] h-[210px]"
-                style={{ animation: "driftCloud4 26s ease-in-out infinite" }}
-              >
-                <svg
-                  viewBox="0 0 480 190"
-                  className="w-full h-full filter drop-shadow-[0_14px_28px_rgba(2,132,199,0.22)]"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="cGrad4" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                      <stop offset="65%" stopColor="#F1F5F9" stopOpacity="0.9" />
-                      <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.85" />
-                    </linearGradient>
-                    <linearGradient id="cShadow4" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#93C5FD" stopOpacity="0.65" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M55 135 C35 135 18 118 18 98 C18 75 42 62 65 65 C78 40 115 20 160 30 C190 10 238 12 268 38 C296 20 342 24 372 50 C410 50 440 72 440 100 C440 128 410 140 380 140 Z"
-                    fill="url(#cShadow4)"
-                    transform="translate(0, 8)"
-                    filter="blur(3px)"
-                  />
-                  <path
-                    d="M55 135 C35 135 18 118 18 98 C18 75 42 62 65 65 C78 40 115 20 160 30 C190 10 238 12 268 38 C296 20 342 24 372 50 C410 50 440 72 440 100 C440 128 410 140 380 140 Z"
-                    fill="url(#cGrad4)"
-                  />
-                </svg>
-              </div>
-
-              {/* Cloud Formation 5 - Horizon Wispy Cumulus Layer */}
-              <div className="absolute bottom-[16%] left-1/2 -translate-x-1/2 w-[92vw] max-w-[1300px] h-[130px] opacity-75">
-                <svg viewBox="0 0 1000 120" className="w-full h-full filter blur-[1px]" fill="none">
-                  <path
-                    d="M20 90 Q120 40 240 75 Q360 20 500 60 Q640 15 760 65 Q880 30 980 90 L980 120 L20 120 Z"
-                    fill="white"
-                    opacity="0.85"
-                  />
-                  <path
-                    d="M80 95 Q180 55 300 80 Q420 35 560 70 Q700 30 820 75 Q920 45 990 95 L990 120 L80 120 Z"
-                    fill="#BAE6FD"
-                    opacity="0.55"
-                  />
-                </svg>
-              </div>
-            </div>
+            <img
+              src="/sky_clouds_bg.jpg"
+              alt="Day Sky Background"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+            />
+            {/* Subtle warm atmospheric horizon gradient to blend with website page base */}
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background/90 via-background/40 to-transparent pointer-events-none" />
           </div>
 
-          {/* Dark Mode: Deep Space Cosmic Nebula, Radiant Stars & Rising Embers */}
+          {/* Dark Mode: Real Astrophotography Deep Space Nebula & Sparkling Starfield */}
           <div
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
               isDark ? "opacity-100" : "opacity-0"
             }`}
           >
-            {/* Deep Cosmic Void Gradient */}
-            <div className="absolute inset-0 bg-[#020617]" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_75%_at_50%_35%,rgba(15,23,42,0.95)_0%,rgba(2,6,23,0.98)_60%,#020617_100%)]" />
-
-            {/* Radiant Interstellar Nebulae */}
-            {/* 1. Deep Violet / Indigo Cosmic Dust on Left */}
-            <div className="absolute top-[22%] left-[18%] -translate-x-1/2 -translate-y-1/2 w-[750px] h-[520px] bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.42)_0%,rgba(139,92,246,0.25)_40%,rgba(67,56,202,0.12)_65%,transparent_80%)] rounded-full blur-[85px] pointer-events-none animate-[pulse_8s_ease-in-out_infinite]" />
-
-            {/* 2. Brilliant Amber / Solar Flare Core behind Phoenix */}
-            <div className="absolute top-[28%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[500px] bg-[radial-gradient(circle_at_center,rgba(249,115,22,0.38)_0%,rgba(234,88,12,0.25)_35%,rgba(245,158,11,0.15)_60%,transparent_75%)] rounded-full blur-[75px] pointer-events-none animate-[pulse_6s_ease-in-out_infinite_1s]" />
-
-            {/* 3. Cyan Stardust Cloud on Right */}
-            <div className="absolute top-[20%] right-[16%] translate-x-1/2 -translate-y-1/2 w-[680px] h-[460px] bg-[radial-gradient(circle_at_center,rgba(6,182,212,0.32)_0%,rgba(14,165,233,0.18)_40%,transparent_75%)] rounded-full blur-[80px] pointer-events-none animate-[pulse_10s_ease-in-out_infinite_2s]" />
-
-            {/* Sparkle Diamond Stars (Twinkling Crosses) */}
-            <div className="absolute inset-0 pointer-events-none">
-              {/* Sparkle Star 1 - Top Left */}
-              <div
-                className="absolute top-[14%] left-[12%]"
-                style={{ animation: "sparkleTwinkle 4.2s ease-in-out infinite" }}
-              >
-                <svg viewBox="0 0 24 24" className="w-6 h-6 text-white filter drop-shadow-[0_0_10px_#67e8f9]">
-                  <path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" fill="currentColor" />
-                </svg>
-              </div>
-
-              {/* Sparkle Star 2 - Top Right */}
-              <div
-                className="absolute top-[18%] right-[15%]"
-                style={{ animation: "sparkleTwinkle 5s ease-in-out infinite 1.5s" }}
-              >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 text-amber-200 filter drop-shadow-[0_0_8px_#fde047]">
-                  <path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" fill="currentColor" />
-                </svg>
-              </div>
-
-              {/* Sparkle Star 3 - Mid Right */}
-              <div
-                className="absolute top-[52%] right-[10%]"
-                style={{ animation: "sparkleTwinkle 4.8s ease-in-out infinite 0.8s" }}
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 text-sky-200 filter drop-shadow-[0_0_8px_#38bdf8]">
-                  <path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" fill="currentColor" />
-                </svg>
-              </div>
-
-              {/* Sparkle Star 4 - Upper Center */}
-              <div
-                className="absolute top-[8%] left-[45%]"
-                style={{ animation: "sparkleTwinkle 6s ease-in-out infinite 2.2s" }}
-              >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 text-white filter drop-shadow-[0_0_10px_#a855f7]">
-                  <path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" fill="currentColor" />
-                </svg>
-              </div>
-
-              {/* Sparkle Star 5 - Mid Left */}
-              <div
-                className="absolute top-[60%] left-[8%]"
-                style={{ animation: "sparkleTwinkle 5.5s ease-in-out infinite 1.2s" }}
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 text-amber-300 filter drop-shadow-[0_0_8px_#f97316]">
-                  <path d="M12 0 L14.5 9.5 L24 12 L14.5 14.5 L12 24 L9.5 14.5 L0 12 L9.5 9.5 Z" fill="currentColor" />
-                </svg>
-              </div>
-
-              {/* Bright Glowing Core Stars with Halos */}
-              <div className="absolute top-[26%] left-[28%] w-2 h-2 rounded-full bg-white shadow-[0_0_8px_2px_#ffffff,0_0_16px_4px_#38bdf8] animate-pulse" />
-              <div className="absolute top-[32%] right-[24%] w-2.5 h-2.5 rounded-full bg-amber-100 shadow-[0_0_10px_2px_#fed7aa,0_0_20px_4px_#f97316] animate-[pulse_4s_ease-in-out_infinite_1s]" />
-              <div className="absolute top-[16%] left-[68%] w-1.5 h-1.5 rounded-full bg-cyan-100 shadow-[0_0_8px_2px_#bae6fd,0_0_14px_3px_#06b6d4] animate-[pulse_5s_ease-in-out_infinite_2s]" />
-              <div className="absolute top-[48%] left-[16%] w-2 h-2 rounded-full bg-indigo-100 shadow-[0_0_8px_2px_#c7d2fe,0_0_16px_3px_#6366f1] animate-[pulse_4.5s_ease-in-out_infinite_0.5s]" />
-              <div className="absolute top-[65%] right-[22%] w-2 h-2 rounded-full bg-white shadow-[0_0_8px_2px_#ffffff,0_0_14px_3px_#38bdf8] animate-[pulse_3.8s_ease-in-out_infinite]" />
-
-              {/* Multi-layered dense star dust array */}
-              <div
-                className="absolute inset-0 opacity-80"
-                style={{
-                  backgroundImage: `
-                    radial-gradient(1.5px 1.5px at 6% 12%, #ffffff 100%, transparent),
-                    radial-gradient(2px 2px at 22% 24%, #fed7aa 100%, transparent),
-                    radial-gradient(1.5px 1.5px at 38% 14%, #ffffff 100%, transparent),
-                    radial-gradient(2.2px 2.2px at 54% 20%, #67e8f9 100%, transparent),
-                    radial-gradient(1.5px 1.5px at 72% 34%, #ffffff 100%, transparent),
-                    radial-gradient(2px 2px at 86% 15%, #fed7aa 100%, transparent),
-                    radial-gradient(1.5px 1.5px at 94% 42%, #ffffff 100%, transparent),
-                    radial-gradient(1.8px 1.8px at 14% 68%, #ffffff 100%, transparent),
-                    radial-gradient(2px 2px at 32% 78%, #fde047 100%, transparent),
-                    radial-gradient(1.5px 1.5px at 48% 88%, #ffffff 100%, transparent),
-                    radial-gradient(2px 2px at 64% 72%, #67e8f9 100%, transparent),
-                    radial-gradient(1.5px 1.5px at 80% 86%, #ffffff 100%, transparent),
-                    radial-gradient(2px 2px at 92% 76%, #fed7aa 100%, transparent),
-                    radial-gradient(1.2px 1.2px at 18% 46%, #ffffff 100%, transparent),
-                    radial-gradient(1.2px 1.2px at 82% 58%, #ffffff 100%, transparent)
-                  `,
-                }}
-              />
-
-              {/* Rising Fire Embers from the Phoenix */}
-              <div
-                className="absolute top-[48%] left-[46%] w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_10px_#f97316]"
-                style={{ animation: "emberRise 6s ease-out infinite" }}
-              />
-              <div
-                className="absolute top-[44%] left-[52%] w-2 h-2 rounded-full bg-orange-400 shadow-[0_0_12px_#ea580c]"
-                style={{ animation: "emberRise 7.5s ease-out infinite 1.8s" }}
-              />
-              <div
-                className="absolute top-[52%] left-[49%] w-1.5 h-1.5 rounded-full bg-yellow-300 shadow-[0_0_10px_#eab308]"
-                style={{ animation: "emberRise 6.5s ease-out infinite 3.2s" }}
-              />
-              <div
-                className="absolute top-[46%] left-[42%] w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#f59e0b]"
-                style={{ animation: "emberRise 8s ease-out infinite 0.8s" }}
-              />
-              <div
-                className="absolute top-[45%] left-[56%] w-2 h-2 rounded-full bg-orange-300 shadow-[0_0_10px_#f97316]"
-                style={{ animation: "emberRise 7s ease-out infinite 2.5s" }}
-              />
-            </div>
+            <img
+              src="/cosmic_nebula_bg.jpg"
+              alt="Cosmic Space Nebula Background"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+            />
+            {/* Soft dark perimeter depth for seamless immersion */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_45%,rgba(2,6,23,0.75)_100%)] pointer-events-none" />
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background via-background/50 to-transparent pointer-events-none" />
           </div>
         </div>
 
@@ -659,31 +365,26 @@ export default function PhoenixHero() {
             }}
           />
 
-          {/* Light Mode Video (Hardware-accelerated all-intra MP4 with multiply blend on #FDF8F3 paper) */}
+          {/* Light Mode Video (Hardware-accelerated VP9 with native Alpha Channel - pure radiant fire in the sky) */}
           <video
             ref={lightVideoRef}
-            src="/phoenix_light.mp4"
+            src="/phoenix_light_transparent.webm"
             muted
             playsInline
             preload="auto"
             className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none scale-[0.88] transition-opacity duration-700 ${
               !isDark ? "opacity-100" : "opacity-0"
             }`}
-            style={{
-              mixBlendMode: "multiply",
-              WebkitMaskImage: "radial-gradient(ellipse 68% 58% at 50% 50%, black 50%, rgba(0,0,0,0.6) 72%, transparent 92%)",
-              maskImage: "radial-gradient(ellipse 68% 58% at 50% 50%, black 50%, rgba(0,0,0,0.6) 72%, transparent 92%)",
-            }}
           />
 
-          {/* Dark Mode Perimeter Vignette */}
+          {/* Subtle perimeter softness */}
           <div
             className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ${
-              isDark ? "opacity-100" : "opacity-0"
+              isDark ? "opacity-40" : "opacity-0"
             }`}
             style={{
               background:
-                "radial-gradient(ellipse 65% 55% at 50% 50%, transparent 20%, rgba(5, 8, 17, 0.4) 45%, rgba(5, 8, 17, 0.85) 65%, #050811 82%)",
+                "radial-gradient(ellipse 85% 75% at 50% 50%, transparent 50%, rgba(2, 6, 23, 0.7) 100%)",
             }}
           />
         </div>

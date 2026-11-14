@@ -120,7 +120,7 @@ export default function PhoenixHero() {
     flightFramesRef.current = images;
   }, []);
 
-  // Idle Hover 24fps Animation Loop (smooth, zero-lag, instant pause on scroll)
+  // Idle Hover Graceful Animation Loop (smooth, majestic, slow fluid flapping)
   useEffect(() => {
     let active = true;
 
@@ -131,9 +131,9 @@ export default function PhoenixHero() {
         if (!lastHoverTimeRef.current) lastHoverTimeRef.current = timestamp;
         const elapsed = timestamp - lastHoverTimeRef.current;
 
-        // 24 frames per second (~41.6ms per frame)
-        if (elapsed >= 41.6) {
-          lastHoverTimeRef.current = timestamp - (elapsed % 41.6);
+        // ~16 frames per second (~62.5ms per frame) for graceful, slow, majestic wing glides
+        if (elapsed >= 62.5) {
+          lastHoverTimeRef.current = timestamp - (elapsed % 62.5);
           hoverFrameIdxRef.current = (hoverFrameIdxRef.current + 1) % TOTAL_HOVER_FRAMES;
           const img = hoverFramesRef.current[hoverFrameIdxRef.current];
           if (img && img.complete) {
@@ -192,9 +192,9 @@ export default function PhoenixHero() {
         scrollTrigger: {
           trigger: heroSectionRef.current,
           start: "top top",
-          end: "+=260%",
+          end: "+=500%",
           pin: true,
-          scrub: 0.6,
+          scrub: 1.0,
           onUpdate: (self) => {
             const p = self.progress;
 
@@ -205,12 +205,12 @@ export default function PhoenixHero() {
               // Active Cinematic Flight & Transformation Zone
               isHoveringRef.current = false;
 
-              // Map scroll progress (0.02 to 0.88) across the 120 flight frames:
+              // Generous scroll progression across the 120 flight frames:
               // 0-25%: ascending takeoff
               // 25-50%: floating feather drifting down
               // 50-75%: cosmic flame vortex
               // 75-100%: Rotaract phoenix emblem formation & locked radiance
-              const progressInFlight = Math.min(1, Math.max(0, (p - 0.02) / 0.86));
+              const progressInFlight = Math.min(1, Math.max(0, (p - 0.02) / 0.88));
               const frameIdx = Math.min(
                 TOTAL_FLIGHT_FRAMES - 1,
                 Math.floor(progressInFlight * (TOTAL_FLIGHT_FRAMES - 1))
@@ -259,7 +259,7 @@ export default function PhoenixHero() {
         tl.to(
           canvasRef.current,
           {
-            scale: 1.22,
+            scale: 1.08,
             duration: 0.6,
             ease: "power1.inOut",
           },
@@ -348,15 +348,15 @@ export default function PhoenixHero() {
         </div>
 
         {/* Layer 2: Single Unified Phoenix Canvas Engine */}
-        {/* High-DPI Native 1080p Canvas Buffer with Hardware GPU Interpolation */}
+        {/* 1:1 Pixel Accuracy (1280x720 Native Buffer) — ZERO software stretching blur, razor-sharp density! */}
         <div
           className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none flex items-center justify-center z-20"
         >
           <canvas
             ref={canvasRef}
-            width={1920}
-            height={1080}
-            className="w-full h-full object-contain object-center scale-[1.08] sm:scale-[1.12] md:scale-[1.16] pointer-events-none transition-transform duration-300"
+            width={1280}
+            height={720}
+            className="w-full h-full object-contain object-center scale-[0.94] sm:scale-[0.98] md:scale-[1.02] pointer-events-none transition-transform duration-300"
           />
         </div>
 

@@ -6,6 +6,7 @@ import { Users, Compass, Award, MessageSquare, ChevronDown, Menu, X } from "luci
 
 import LimelightIndicator from "./LimelightIndicator";
 import MobileMenu from "./MobileMenu";
+import BehindTheCodeModal from "../BehindTheCodeModal";
 import { useAdminAuth, getDefaultAdminRoute } from "../../context/AdminAuthContext";
 
 function Header() {
@@ -15,6 +16,24 @@ function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isClubDropdownOpen, setIsClubDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isBehindTheCodeOpen, setIsBehindTheCodeOpen] = useState(false);
+  const logoClickCountRef = useRef(0);
+  const logoClickTimerRef = useRef(null);
+
+  const handleLogoClick = () => {
+    if (logoClickTimerRef.current) {
+      clearTimeout(logoClickTimerRef.current);
+    }
+    logoClickCountRef.current += 1;
+    if (logoClickCountRef.current >= 5) {
+      logoClickCountRef.current = 0;
+      setIsBehindTheCodeOpen(true);
+      return;
+    }
+    logoClickTimerRef.current = setTimeout(() => {
+      logoClickCountRef.current = 0;
+    }, 2500);
+  };
 
   const location = useLocation();
   const prevPathRef = useRef(location.pathname);
@@ -96,7 +115,7 @@ function Header() {
 
         {/* Logo */}
         <div className="flex-1 flex justify-start">
-          <Link to="/" className="flex items-center group">
+          <Link to="/" onClick={handleLogoClick} className="flex items-center group">
             <img
               src="https://res.cloudinary.com/dtc2xaeaf/image/upload/v1757125056/logo_pdqctw_ztwsvl.png"
               alt="Rotaract Club of TCET Logo"
@@ -231,6 +250,10 @@ function Header() {
         navLinks={navLinks}
         clubLinks={clubLinks}
         triggerRef={menuButtonRef}
+      />
+      <BehindTheCodeModal
+        isOpen={isBehindTheCodeOpen}
+        onClose={() => setIsBehindTheCodeOpen(false)}
       />
     </header>
   );

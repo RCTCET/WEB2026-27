@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "homepage": "https://www.rc.tcetmumbai.in",
   "type": "module",
+  "contributors": [
+    { "name": "Mihir Sonawane" },
+    { "name": "Fuzail Khan" }
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",

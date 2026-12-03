@@ -1,9 +1,11 @@
+/* eslint-disable react/prop-types */
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, ArrowLeft, Upload, GripVertical, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, ArrowLeft, Upload, GripVertical } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import AdminShell from '../../Components/Admin/AdminShell';
 import SEO from '../../Components/SEO';
 
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL;
@@ -124,7 +126,7 @@ const EditEvent = () => {
       }
     };
     fetchEvent();
-  }, [eventId]);
+  }, [eventId, getToken]);
 
   // Cloudinary upload
   const uploadImage = async (file) => {
@@ -181,7 +183,11 @@ const EditEvent = () => {
       const payload = {
         ...form,
         externalAllowed: form.externalAllowed,
-        formFields: customFields.map(({ optionInput, ...rest }) => rest),
+        formFields: customFields.map((field) => {
+          const clean = { ...field };
+          delete clean.optionInput;
+          return clean;
+        }),
       };
 
       // Clean up empty date/time fields so we don't accidentally overwrite with empty if they didn't change it
@@ -231,22 +237,27 @@ const EditEvent = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background py-12 px-4">
+    <AdminShell
+      title={`Edit Event`}
+      subtitle={`Updating configuration and form fields for ${eventId}`}
+      headerActions={
+        <Link
+          to="/admin/dashboard"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-foreground/15 dark:border-white/15 bg-card hover:bg-foreground/[0.04] text-sm font-medium text-foreground transition-colors"
+        >
+          <ArrowLeft size={15} /> Back to Events
+        </Link>
+      }
+    >
       <SEO title={`Edit Event ${eventId}`} description="Admin — Edit Event" />
 
-      <div className="max-w-3xl mx-auto">
-        <Link to="/admin/dashboard" className="inline-flex items-center gap-2 text-foreground/50 hover:text-foreground text-sm font-semibold mb-8 transition-colors">
-          <ArrowLeft size={16} /> Back to Dashboard
-        </Link>
-
-        <h1 className="text-3xl font-black text-foreground tracking-tight mb-8">Edit Event: {eventId}</h1>
-
+      <div className="max-w-3xl">
         {loading ? (
           <div className="flex justify-center py-20">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
             {/* Section 1: Event Info */}
             <Section title="Event Information">
               <Field label="Event Name *">
@@ -576,16 +587,16 @@ const EditEvent = () => {
           </form>
         )}
       </div>
-    </div>
+    </AdminShell>
   );
 };
 
 // Helpers
-const input = "w-full p-3 rounded-xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-black/40 text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all text-sm";
+const input = "w-full p-3 rounded-lg border border-foreground/15 dark:border-white/15 bg-background text-foreground placeholder:text-muted/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm";
 
 const Section = ({ title, children }) => (
-  <div className="bg-white/10 dark:bg-black/20  border border-white/20 dark:border-white/10 rounded-3xl p-6 shadow-lg">
-    <h2 className="text-sm font-black uppercase tracking-widest text-foreground/50 mb-5">{title}</h2>
+  <div className="bg-card border border-foreground/10 dark:border-white/10 rounded-xl p-5 sm:p-6">
+    <h2 className="text-xs font-bold uppercase tracking-wider text-muted mb-5">{title}</h2>
     <div className="flex flex-col gap-4">{children}</div>
   </div>
 );

@@ -6,8 +6,11 @@ import { Users, Compass, Award, MessageSquare, ChevronDown, Menu, X } from "luci
 
 import LimelightIndicator from "./LimelightIndicator";
 import MobileMenu from "./MobileMenu";
+import { useAdminAuth, getDefaultAdminRoute } from "../../context/AdminAuthContext";
 
 function Header() {
+  const { admin } = useAdminAuth();
+  const portalPath = admin ? getDefaultAdminRoute(admin) : "/login";
   const [activeLink, setActiveLink] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isClubDropdownOpen, setIsClubDropdownOpen] = useState(false);
@@ -183,6 +186,12 @@ function Header() {
 
         {/* Desktop Contact & Theme Toggle */}
         <div className="hidden lg:flex flex-1 justify-end space-x-3 items-center">
+          <Link
+            to={portalPath}
+            className="text-sm font-semibold text-foreground/80 hover:text-primary px-3.5 py-2 rounded-full border border-foreground/15 dark:border-white/15 hover:border-primary/40 transition-all whitespace-nowrap"
+          >
+            {admin ? "My Portal" : "Login"}
+          </Link>
           <Link
             to="/join"
             className="relative group bg-gradient-to-br from-primary to-header-end text-white font-semibold py-2 px-5 rounded-full shadow-[0_0_15px_rgb(var(--primary)/0.3)] hover:shadow-[0_0_25px_rgb(var(--primary)/0.6)] transition-all duration-300 hover:-translate-y-0.5 whitespace-nowrap overflow-hidden"

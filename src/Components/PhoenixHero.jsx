@@ -237,9 +237,10 @@ export default function PhoenixHero() {
         scrollTrigger: {
           trigger: heroSectionRef.current,
           start: "top top",
-          end: "+=300%",
+          end: "+=500%",
           pin: true,
-          scrub: 0.8, // Silky-smooth cinematic scroll momentum (60/120 FPS interpolated)
+          anticipatePin: 1,
+          scrub: 2, // Damped catch-up + longer 500% scroll distance controls animation speed
           onToggle: (self) => {
             if (self.isActive && self.progress > 0.002) {
               isScrubbingRef.current = true;

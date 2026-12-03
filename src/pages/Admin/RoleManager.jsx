@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
-import { Shield, CheckCircle, AlertCircle, RefreshCw, ChevronDown, User } from 'lucide-react';
+import AdminShell from '../../Components/Admin/AdminShell';
+import { CheckCircle, AlertCircle, RefreshCw, ChevronDown } from 'lucide-react';
 import SEO from '../../Components/SEO';
-import { Link } from 'react-router-dom';
 
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -14,83 +14,83 @@ const POSITIONS = [
   'SAA',
   'CPF',
   'VICE_PRESIDENT',
+  'CP_HRD',
+  'PR_HEAD',
   'AVENUE_DIRECTOR',
-  'CORE'
+  'CORE',
 ];
 
 const RoleManager = () => {
-  const { getToken, admin } = useAdminAuth();
+  const { getToken } = useAdminAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
-  
-  const [selectedUser, setSelectedUser] = useState(null);
+
+  const [selectedUser, setSelectedUser] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('GBM');
   const [assigning, setAssigning] = useState(false);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const token = await getToken();
       const res = await fetch(`${BACKEND_URL}/api/admin/users`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to fetch users");
+      if (!res.ok) throw new Error('Failed to fetch users');
       const data = await res.json();
-      setUsers(data);
+      setUsers(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [getToken]);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
   const handleAssignRole = async (e) => {
     e.preventDefault();
     if (!selectedUser) return;
-    
+
     setAssigning(true);
     setError(null);
     setSuccessMsg(null);
 
-    // Auto assign specific internal roles based on position if needed
-    let roles = ["MEMBER"];
-    if (selectedPosition === 'PRESIDENT') roles.push("MASTER_ADMIN");
-    if (selectedPosition === 'SAA') roles.push("SAA");
-    if (selectedPosition === 'CPF') roles.push("FINANCE");
-    if (selectedPosition === 'SECRETARY') roles.push("SECRETARY");
-    
+    let roles = ['MEMBER'];
+    if (selectedPosition === 'PRESIDENT') roles.push('MASTER_ADMIN');
+    if (selectedPosition === 'SAA') roles.push('SAA');
+    if (selectedPosition === 'CPF') roles.push('FINANCE');
+    if (selectedPosition === 'SECRETARY') roles.push('SECRETARY');
+
     try {
       const token = await getToken();
       const res = await fetch(`${BACKEND_URL}/api/admin/assign-position`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           targetUid: selectedUser,
           newPosition: selectedPosition,
-          roles: roles
-        })
+          roles,
+        }),
       });
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to assign role");
+        throw new Error(data.error || 'Failed to assign role');
       }
-      
-      setSuccessMsg(`Successfully updated role to ${selectedPosition}!`);
-      fetchUsers(); // Refresh list to reflect changes
-      setSelectedUser(null);
+
+      setSuccessMsg(`Successfully updated role to ${selectedPosition}.`);
+      fetchUsers();
+      setSelectedUser('');
       setSelectedPosition('GBM');
-      
       setTimeout(() => setSuccessMsg(null), 5000);
     } catch (err) {
       setError(err.message);
@@ -100,145 +100,165 @@ const RoleManager = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background px-4 py-10 pt-24 lg:pt-32">
+    <AdminShell
+      title="Role Manager"
+      subtitle="Assign club positions and system privileges."
+      headerActions={
+        <button
+          type="button"
+          onClick={fetchUsers}
+          disabled={loading}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-foreground/15 dark:border-white/15 bg-card hover:bg-foreground/[0.04] text-foreground text-xs sm:text-sm font-medium transition-colors disabled:opacity-50 min-h-[40px]"
+        >
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          <span>Refresh</span>
+        </button>
+      }
+    >
       <SEO title="Role Manager" description="Manage User Roles and Permissions" />
 
-      <div className="max-w-5xl mx-auto">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-black flex items-center gap-3">
-              <Shield className="text-primary w-8 h-8" /> Role Manager
-            </h1>
-            <p className="text-foreground/50 mt-1">Assign privileges to club members.</p>
-          </div>
-          <Link
-            to="/admin/dashboard"
-            className="px-4 py-2 bg-white/10 hover:bg-white/20 text-foreground rounded-xl transition-all font-semibold text-sm"
-          >
-            ← Back to Dashboard
-          </Link>
+      {error && (
+        <div className="mb-5 p-3.5 bg-danger/10 text-danger border border-danger/25 rounded-lg flex items-center gap-2.5 text-sm font-medium">
+          <AlertCircle className="shrink-0" size={16} />
+          <p>{error}</p>
         </div>
+      )}
 
-        {error && (
-          <div className="mb-6 p-4 bg-danger/20 text-danger border border-danger/30 rounded-xl flex items-start gap-3">
-            <AlertCircle className="shrink-0 mt-0.5" size={18} />
-            <p className="font-semibold">{error}</p>
-          </div>
-        )}
+      {successMsg && (
+        <div className="mb-5 p-3.5 bg-success/10 text-success border border-success/25 rounded-lg flex items-center gap-2.5 text-sm font-medium">
+          <CheckCircle className="shrink-0" size={16} />
+          <p>{successMsg}</p>
+        </div>
+      )}
 
-        {successMsg && (
-          <div className="mb-6 p-4 bg-success/20 text-success border border-success/30 rounded-xl flex items-start gap-3">
-            <CheckCircle className="shrink-0 mt-0.5" size={18} />
-            <p className="font-semibold">{successMsg}</p>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* ASSIGN ROLE FORM */}
-          <div className="lg:col-span-1">
-            <div className="bg-white/10 dark:bg-black/20 backdrop-blur-xl border border-white/20 p-6 rounded-3xl shadow-xl sticky top-24">
-              <h2 className="text-xl font-bold mb-6">Assign New Role</h2>
-              <form onSubmit={handleAssignRole} className="space-y-5">
-                
-                <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-foreground/60">Select User</label>
-                  <div className="relative">
-                    <select
-                      value={selectedUser || ''}
-                      onChange={(e) => setSelectedUser(e.target.value)}
-                      className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-foreground appearance-none focus:outline-none focus:ring-2 focus:ring-primary/50"
-                      required
-                    >
-                      <option value="" disabled className="bg-background">-- Choose a member --</option>
-                      {users.map(u => (
-                        <option key={u.uid} value={u.uid} className="bg-background text-foreground">
-                          {u.name} ({u.email})
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-3.5 text-foreground/50 pointer-events-none" size={16} />
-                  </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Assign Role Form */}
+        <div className="lg:col-span-1">
+          <div className="bg-card border border-foreground/10 dark:border-white/10 p-5 sm:p-6 rounded-xl lg:sticky lg:top-28">
+            <h2 className="text-base font-bold text-foreground mb-4">Assign Role</h2>
+            <form onSubmit={handleAssignRole} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-muted mb-1.5">
+                  Member
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedUser}
+                    onChange={(e) => setSelectedUser(e.target.value)}
+                    className="w-full bg-background border border-foreground/15 dark:border-white/15 rounded-lg px-3 py-2.5 pr-9 text-sm text-foreground appearance-none focus:outline-none focus:border-primary min-h-[42px]"
+                    required
+                  >
+                    <option value="" disabled>
+                      Select member...
+                    </option>
+                    {users.map((u) => (
+                      <option key={u.uid} value={u.uid}>
+                        {u.name} ({u.email})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
+                    size={15}
+                  />
                 </div>
-
-                <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-foreground/60">Select Position</label>
-                  <div className="relative">
-                    <select
-                      value={selectedPosition}
-                      onChange={(e) => setSelectedPosition(e.target.value)}
-                      className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-foreground appearance-none focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    >
-                      {POSITIONS.map(p => (
-                        <option key={p} value={p} className="bg-background text-foreground">{p}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-3.5 text-foreground/50 pointer-events-none" size={16} />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={!selectedUser || assigning}
-                  className="w-full mt-4 flex justify-center items-center gap-2 bg-primary hover:bg-primary/90 text-white p-3 rounded-xl font-bold transition-all disabled:opacity-50"
-                >
-                  {assigning ? <RefreshCw className="animate-spin w-5 h-5" /> : 'Assign Role'}
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* USER LIST */}
-          <div className="lg:col-span-2">
-            <div className="bg-white/10 dark:bg-black/20 backdrop-blur-xl border border-white/20 rounded-3xl overflow-hidden shadow-xl">
-              <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
-                <h2 className="font-bold flex items-center gap-2"><User size={18} /> Active Members</h2>
-                <button onClick={fetchUsers} className="text-foreground/50 hover:text-foreground transition-all">
-                  <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-                </button>
               </div>
 
-              {loading ? (
-                <div className="p-12 flex justify-center">
-                  <RefreshCw className="animate-spin text-primary w-8 h-8" />
+              <div>
+                <label className="block text-xs font-semibold text-muted mb-1.5">
+                  Position
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedPosition}
+                    onChange={(e) => setSelectedPosition(e.target.value)}
+                    className="w-full bg-background border border-foreground/15 dark:border-white/15 rounded-lg px-3 py-2.5 pr-9 text-sm text-foreground appearance-none focus:outline-none focus:border-primary min-h-[42px]"
+                  >
+                    {POSITIONS.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
+                    size={15}
+                  />
                 </div>
-              ) : users.length === 0 ? (
-                <div className="p-12 text-center text-foreground/50 font-semibold">
-                  No users found in the system.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead className="bg-white/5 text-xs uppercase text-foreground/50">
-                      <tr>
-                        <th className="px-6 py-4 font-black tracking-wider">Name / Email</th>
-                        <th className="px-6 py-4 font-black tracking-wider">Current Role</th>
-                        <th className="px-6 py-4 font-black tracking-wider">System Privileges</th>
+              </div>
+
+              <button
+                type="submit"
+                disabled={!selectedUser || assigning}
+                className="w-full flex justify-center items-center gap-2 bg-primary hover:bg-primary-hover text-white py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 min-h-[42px]"
+              >
+                {assigning ? <RefreshCw className="animate-spin w-4 h-4" /> : 'Update Role'}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* User List */}
+        <div className="lg:col-span-2">
+          <div className="bg-card border border-foreground/10 dark:border-white/10 rounded-xl overflow-hidden">
+            {loading ? (
+              <div className="divide-y divide-foreground/[0.07] dark:divide-white/[0.07]">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="px-5 py-4 flex justify-between animate-pulse">
+                    <div className="space-y-2 w-1/2">
+                      <div className="h-4 bg-foreground/10 rounded w-3/4" />
+                      <div className="h-3 bg-foreground/10 rounded w-1/2" />
+                    </div>
+                    <div className="h-6 w-20 bg-foreground/10 rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : users.length === 0 ? (
+              <div className="p-12 text-center text-sm text-muted">
+                No users found in the system.
+              </div>
+            ) : (
+              <>
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] text-xs text-muted">
+                        <th className="px-5 py-3 font-semibold">Member</th>
+                        <th className="px-4 py-3 font-semibold">Position</th>
+                        <th className="px-5 py-3 font-semibold">Privileges</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {users.map(user => (
-                        <tr key={user.uid} className="hover:bg-white/5 transition-colors">
-                          <td className="px-6 py-4">
-                            <p className="font-bold">{user.name}</p>
-                            <p className="text-xs text-foreground/50">{user.email}</p>
+                    <tbody className="divide-y divide-foreground/[0.07] dark:divide-white/[0.07]">
+                      {users.map((user) => (
+                        <tr key={user.uid} className="hover:bg-foreground/[0.02] dark:hover:bg-white/[0.02]">
+                          <td className="px-5 py-3.5">
+                            <p className="text-sm font-semibold text-foreground">{user.name}</p>
+                            <p className="text-xs text-muted">{user.email}</p>
                           </td>
-                          <td className="px-6 py-4">
-                            <span className={`px-2 py-1 text-xs font-bold rounded-full whitespace-nowrap ${
-                              user.position === 'PRESIDENT' ? 'bg-primary/20 text-primary border border-primary/30' :
-                              user.position === 'SAA' ? 'bg-danger/20 text-danger border border-danger/30' :
-                              user.position === 'CPF' ? 'bg-success/20 text-success border border-success/30' :
-                              user.position === 'GBM' ? 'bg-white/10 text-foreground border border-white/10' :
-                              'bg-info/20 text-info border border-info/30'
-                            }`}>
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex px-2.5 py-0.5 text-xs font-semibold rounded-full border whitespace-nowrap ${
+                                user.position === 'PRESIDENT'
+                                  ? 'bg-primary/10 text-primary border-primary/25'
+                                  : user.position === 'SAA'
+                                  ? 'bg-danger/10 text-danger border-danger/25'
+                                  : user.position === 'CPF'
+                                  ? 'bg-success/10 text-success border-success/25'
+                                  : user.position === 'GBM' || !user.position
+                                  ? 'bg-foreground/5 text-muted border-foreground/15 dark:border-white/15'
+                                  : 'bg-info/10 text-info border-info/25'
+                              }`}
+                            >
                               {user.position || 'GBM'}
                             </span>
                           </td>
-                          <td className="px-6 py-4">
-                            <div className="flex flex-wrap gap-1">
-                              {(user.roles || []).map(r => (
-                                <span key={r} className="text-[10px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-foreground/70">
+                          <td className="px-5 py-3.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {(user.roles || []).map((r) => (
+                                <span
+                                  key={r}
+                                  className="font-mono text-[11px] bg-background border border-foreground/10 dark:border-white/10 px-1.5 py-0.5 rounded text-muted"
+                                >
                                   {r}
                                 </span>
                               ))}
@@ -249,13 +269,27 @@ const RoleManager = () => {
                     </tbody>
                   </table>
                 </div>
-              )}
-            </div>
-          </div>
 
+                {/* Mobile User List */}
+                <div className="sm:hidden divide-y divide-foreground/10 dark:divide-white/10">
+                  {users.map((user) => (
+                    <div key={user.uid} className="p-4 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground truncate">{user.name}</p>
+                        <p className="text-xs text-muted truncate">{user.email}</p>
+                      </div>
+                      <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full border border-foreground/15 bg-background text-foreground shrink-0">
+                        {user.position || 'GBM'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </AdminShell>
   );
 };
 

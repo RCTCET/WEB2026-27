@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { X, ChevronDown, ArrowRight } from "lucide-react";
 import ThemeToggle from "../themeButton";
+import { useAdminAuth, getDefaultAdminRoute } from "../../context/AdminAuthContext";
 
 /**
  * MobileMenu - Ultra-responsive, zero-lag side drawer navigation.
@@ -17,6 +18,8 @@ export default function MobileMenu({
   navLinks,
   clubLinks,
 }) {
+  const { admin } = useAdminAuth();
+  const portalPath = admin ? getDefaultAdminRoute(admin) : "/login";
   const [mounted, setMounted] = useState(false);
   const [isClubDropdownOpen, setIsClubDropdownOpen] = useState(false);
   const menuRef = useRef(null);
@@ -253,7 +256,7 @@ export default function MobileMenu({
 
             {/* Become a member CTA Item */}
             <li
-              className="pt-4 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              className="pt-4 space-y-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
               style={
                 prefersReducedMotion
                   ? undefined
@@ -266,6 +269,13 @@ export default function MobileMenu({
                   }
               }
             >
+              <Link
+                to={portalPath}
+                onClick={handleLinkClick}
+                className="flex justify-center items-center w-full border border-primary/30 text-foreground font-bold py-3 px-4 rounded-2xl hover:bg-primary/10 active:scale-[0.98] transition-all tracking-wide text-base cursor-pointer touch-manipulation"
+              >
+                {admin ? "My Portal" : "Member Login"}
+              </Link>
               <Link
                 to="/join"
                 onClick={handleLinkClick}

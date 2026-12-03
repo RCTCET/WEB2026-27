@@ -1,10 +1,20 @@
+/* eslint-disable react/prop-types */
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { ShieldAlert } from 'lucide-react';
 import SEO from '../SEO';
 
-const ProtectedRoute = ({ children, allowedPositions = [], isMasterAdminOnly = false, isSaaOnly = false, isFinanceOnly = false }) => {
-  const { admin, loading } = useAdminAuth();
+/**
+ * UI-level default-deny route guard aligned with authoritative backend permissions.
+ * Backend endpoints still independently enforce RBAC on every API request.
+ */
+const ProtectedRoute = ({
+  children,
+  requiredPermission = null,
+  requireActiveMember = false,
+  allowAuthenticated = false,
+}) => {
+  const { admin, hasPermission, loading } = useAdminAuth();
   const location = useLocation();
 
   if (loading) {
@@ -19,32 +29,22 @@ const ProtectedRoute = ({ children, allowedPositions = [], isMasterAdminOnly = f
     return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
 
-  const userPosition = (admin.position || 'GBM').toUpperCase();
-  const userRoles = admin.roles || ['MEMBER'];
+  // Default-deny unless route explicitly permits all authenticated users, active roster members, OR names a permission
+  const hasPermissionAccess = allowAuthenticated
+    ? true
+    : requiredPermission
+    ? hasPermission(requiredPermission)
+    : requireActiveMember
+    ? Boolean(admin.isActiveMember)
+    : false;
 
-  // Master Admin Override
-  const isMaster = userPosition === 'PRESIDENT' || userRoles.includes('MASTER_ADMIN');
-
-  let hasAccess = false;
-
-  if (isMaster) {
-    hasAccess = true;
-  } else if (isMasterAdminOnly) {
-    hasAccess = false; // Already checked isMaster above
-  } else if (isSaaOnly) {
-    hasAccess = userPosition === 'SAA' || userRoles.includes('SAA');
-  } else if (isFinanceOnly) {
-    hasAccess = userPosition === 'CPF' || userRoles.includes('FINANCE');
-  } else if (userPosition === 'SECRETARY' || userRoles.includes('SECRETARY')) {
-    hasAccess = true; // Secretary has high executive access
-  } else if (allowedPositions.length > 0) {
-    hasAccess = allowedPositions.some(pos => pos.toUpperCase() === userPosition || userRoles.includes(pos.toUpperCase()));
-  } else {
-    // If no specific positions required and not a special route, grant access (fallback for basic admin routes)
-    hasAccess = true;
-  }
+  const hasAccess = hasPermissionAccess && (!requireActiveMember || Boolean(admin.isActiveMember));
 
   if (!hasAccess) {
+    const inactiveMemberMessage =
+      requireActiveMember && !admin.isActiveMember
+        ? 'Your account does not currently hold ACTIVE RCTCET roster membership. Former/alumni or unapproved accounts cannot access the member portal.'
+        : null;
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <SEO title="Access Denied" />
@@ -53,7 +53,12 @@ const ProtectedRoute = ({ children, allowedPositions = [], isMasterAdminOnly = f
         </div>
         <h1 className="text-4xl font-black text-foreground mb-4">Access Denied</h1>
         <p className="text-foreground/60 max-w-md mb-8">
-          You do not have the required permissions to view this page. Your current role is <strong>{admin.position || 'GBM'}</strong>.
+          {inactiveMemberMessage || (
+            <>
+              You do not have the required permissions to view this page. Your current role is{' '}
+              <strong>{admin.position || 'GBM'}</strong>.
+            </>
+          )}
         </p>
         <button
           onClick={() => window.history.back()}

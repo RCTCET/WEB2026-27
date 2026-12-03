@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import SEO from '../Components/SEO';
+import AdminShell from '../Components/Admin/AdminShell';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import { X, ArrowUpRight } from 'lucide-react';
 
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -42,7 +44,17 @@ function AttendanceAdmin() {
     const fetchMembers = async () => {
       setFetchingMembers(true);
       try {
-        const response = await fetch(`${BACKEND_URL}/api/attendance/members`);
+        const token = await getToken();
+        if (!token) throw new Error("Not authenticated");
+
+        const response = await fetch(`${BACKEND_URL}/api/attendance/members`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
         const data = await response.json();
         if (data.status === 'success') {
           if (data.activeEvent) {
@@ -61,7 +73,7 @@ function AttendanceAdmin() {
       }
     };
     fetchMembers();
-  }, []);
+  }, [getToken]);
 
   // --- Event Handlers ---
   const handleEventChange = (e) => {
@@ -182,7 +194,6 @@ function AttendanceAdmin() {
     setMessage({ type: '', text: '' });
 
     const payload = {
-      pin: import.meta.env.VITE_ATTENDANCE_PIN,
       event: event,
       attendees: selectedAttendees
     };
@@ -218,61 +229,48 @@ function AttendanceAdmin() {
   };
 
   return (
-    <div className="relative min-h-screen p-6 md:p-12 lg:p-24 bg-background flex items-center justify-center overflow-hidden pt-32 lg:pt-40">
+    <AdminShell
+      title="Mark Attendance"
+      subtitle="Log attendees for active club events and sync records."
+    >
       <SEO title="Attendance Logger" description="Confidential Attendance Portal" />
 
-      {/* Background Glows */}
-      <div className="absolute top-0 right-0 w-[50vw] h-[50vw] bg-primary/10 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/3 pointer-events-none z-0" />
-      <div className="absolute bottom-0 left-0 w-[50vw] h-[50vw] bg-primary/10 rounded-full blur-[120px] translate-y-1/2 -translate-x-1/3 pointer-events-none z-0" />
-
-      {/* Grid Pattern Overlay */}
-      <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.02] pointer-events-none z-0"
-        style={{ backgroundImage: `url('https://res.cloudinary.com/dtc2xaeaf/image/upload/v1771630629/Baseline_grid_bg_zywtov.svg')`, backgroundSize: '100px' }}
-      />
-
-      <div className="flex flex-col lg:flex-row gap-8 w-full max-w-7xl relative z-20">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
         {/* LEFT COLUMN - FORM */}
-        <div className="flex-1 relative bg-white/10 dark:bg-black/40 backdrop-blur-3xl border border-white/20 dark:border-white/10 p-8 md:p-12 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.1)]">
-          <div className="mb-10 text-center">
-            <h2 className="text-4xl md:text-5xl font-black mb-4 text-transparent bg-clip-text bg-gradient-to-b from-foreground to-foreground/50 dark:from-white dark:to-white/40 tracking-tight">
-              Attendance Portal
-            </h2>
-            <p className="text-muted text-lg">Strictly for Core & Board Members</p>
-          </div>
-
+        <div className="lg:col-span-2 bg-card border border-foreground/10 dark:border-white/10 p-5 sm:p-7 rounded-xl">
           {message.text && (
-            <div className={`p-4 rounded-xl mb-8 font-medium border ${message.type === 'success' ? 'bg-success/20 text-success border-success/30' : 'bg-danger/20 text-danger border-danger/30'}`}>
+            <div className={`p-3.5 rounded-lg mb-6 text-sm font-medium border ${message.type === 'success' ? 'bg-success/10 text-success border-success/25' : 'bg-danger/10 text-danger border-danger/25'}`}>
               {message.text}
             </div>
           )}
 
-          <div className="space-y-6 md:space-y-8">
+          <div className="space-y-5">
             {/* EVENT DROPDOWN (SEARCHABLE) */}
             <div className="relative flex flex-col">
-              <label className="text-sm font-bold mb-3 text-foreground/80 uppercase tracking-wider">Event Name</label>
+              <label className="text-xs font-semibold mb-2 text-muted">Event Name</label>
               <input
                 type="text"
                 value={eventSearch}
                 onChange={handleEventChange}
                 onFocus={() => { if (allEvents.length > 0) setShowEventDropdown(true); }}
                 onBlur={() => setTimeout(() => setShowEventDropdown(false), 200)}
-                className="w-full px-5 py-4 bg-white/5 dark:bg-black/20 border border-white/10 dark:border-white/5 rounded-2xl focus:outline-none focus:border-primary/60 dark:focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-foreground/30 font-medium"
+                className="w-full px-3.5 py-2.5 bg-background border border-foreground/15 dark:border-white/15 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm text-foreground placeholder:text-muted/60 font-medium min-h-[44px]"
                 placeholder={fetchingMembers ? "Fetching events..." : "Search or type event name..."}
               />
               {showEventDropdown && (
-                <ul className="absolute z-30 w-full mt-[84px] max-h-60 overflow-auto bg-white/90 dark:bg-black/90 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.1)] custom-scrollbar">
+                <ul className="absolute z-30 w-full top-full mt-1 max-h-60 overflow-auto bg-card border border-foreground/15 dark:border-white/15 rounded-lg shadow-xl">
                   {(eventSearch ? filteredEvents : allEvents).map((evName, idx) => (
                     <li
                       key={idx}
                       onMouseDown={() => handleSelectEvent(evName)}
-                      className="px-5 py-3 hover:bg-primary/20 dark:hover:bg-primary/30 cursor-pointer text-foreground font-medium transition-colors border-b border-white/10 dark:border-white/5 last:border-b-0"
+                      className="px-4 py-2.5 hover:bg-primary/10 cursor-pointer text-sm text-foreground font-medium transition-colors border-b border-foreground/[0.06] dark:border-white/[0.06] last:border-b-0"
                     >
                       {evName}
                     </li>
                   ))}
                   {(eventSearch && filteredEvents.length === 0) && (
-                    <li className="px-5 py-3 text-muted italic">Use custom name: "{eventSearch}"</li>
+                    <li className="px-4 py-2.5 text-sm text-muted italic">Use custom name: &ldquo;{eventSearch}&rdquo;</li>
                   )}
                 </ul>
               )}
@@ -280,29 +278,29 @@ function AttendanceAdmin() {
 
             {/* ATTENDEE TYPE */}
             <div className="flex flex-col">
-              <label className="text-sm font-bold mb-3 text-foreground/80 uppercase tracking-wider">Attendee Type</label>
+              <label className="text-xs font-semibold mb-2 text-muted">Attendee Type</label>
               <select
                 value={type}
                 onChange={handleTypeChange}
-                className="w-full px-5 py-4 bg-white/5 dark:bg-black/20 border border-white/10 dark:border-white/5 rounded-2xl focus:outline-none focus:border-primary/60 dark:focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-foreground font-medium"
+                className="w-full px-3.5 py-2.5 bg-background border border-foreground/15 dark:border-white/15 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm text-foreground font-medium min-h-[44px]"
               >
-                <option className="bg-background text-foreground" value="Home Member">Home Member</option>
-                <option className="bg-background text-foreground" value="Non Rotarator">Non Rotarator</option>
-                <option className="bg-background text-foreground" value="Ambassadorial">Ambassadorial</option>
+                <option value="Home Member">Home Member</option>
+                <option value="Non Rotarator">Non Rotarator</option>
+                <option value="Ambassadorial">Ambassadorial</option>
               </select>
             </div>
 
             {/* OTHER CLUB / COLLEGE (Conditional) */}
             {(type === 'Ambassadorial' || type === 'Non Rotarator') && (
               <div className="flex flex-col">
-                <label className="text-sm font-bold mb-3 text-foreground/80 uppercase tracking-wider">
+                <label className="text-xs font-semibold mb-2 text-muted">
                   {type === 'Ambassadorial' ? 'Club Name' : 'College Name'} <span className="text-primary">*</span>
                 </label>
                 <input
                   type="text"
                   value={otherClub}
                   onChange={(e) => setOtherClub(e.target.value)}
-                  className="w-full px-5 py-4 bg-white/5 dark:bg-black/20 border border-white/10 dark:border-white/5 rounded-2xl focus:outline-none focus:border-primary/60 dark:focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-foreground/30 font-medium"
+                  className="w-full px-3.5 py-2.5 bg-background border border-foreground/15 dark:border-white/15 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm text-foreground placeholder:text-muted/60 font-medium min-h-[44px]"
                   placeholder={type === 'Ambassadorial' ? 'e.g. RC Wilson College' : 'e.g. TCET'}
                 />
               </div>
@@ -310,24 +308,24 @@ function AttendanceAdmin() {
 
             {/* PHONE & EMAIL (Conditional) */}
             {(type === 'Ambassadorial' || type === 'Non Rotarator') && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col">
-                  <label className="text-sm font-bold mb-3 text-foreground/80 uppercase tracking-wider">Phone Number <span className="text-primary">*</span></label>
+                  <label className="text-xs font-semibold mb-2 text-muted">Phone Number <span className="text-primary">*</span></label>
                   <input
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full px-5 py-4 bg-white/5 dark:bg-black/20 border border-white/10 dark:border-white/5 rounded-2xl focus:outline-none focus:border-primary/60 dark:focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-foreground/30 font-medium"
+                    className="w-full px-3.5 py-2.5 bg-background border border-foreground/15 dark:border-white/15 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm text-foreground placeholder:text-muted/60 font-medium min-h-[44px]"
                     placeholder="10-digit number"
                   />
                 </div>
                 <div className="flex flex-col">
-                  <label className="text-sm font-bold mb-3 text-foreground/80 uppercase tracking-wider">Email <span className="text-primary">*</span></label>
+                  <label className="text-xs font-semibold mb-2 text-muted">Email <span className="text-primary">*</span></label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-5 py-4 bg-white/5 dark:bg-black/20 border border-white/10 dark:border-white/5 rounded-2xl focus:outline-none focus:border-primary/60 dark:focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-foreground/30 font-medium"
+                    className="w-full px-3.5 py-2.5 bg-background border border-foreground/15 dark:border-white/15 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm text-foreground placeholder:text-muted/60 font-medium min-h-[44px]"
                     placeholder="example@gmail.com"
                   />
                 </div>
@@ -336,9 +334,9 @@ function AttendanceAdmin() {
 
             {/* NAME (SEARCHABLE WITH ENTER TO ADD) */}
             <div className="relative flex flex-col">
-              <label className="text-sm font-bold mb-3 text-foreground/80 uppercase tracking-wider">
+              <label className="text-xs font-semibold mb-2 text-muted">
                 Attendee Name
-                {fetchingMembers && <span className="ml-2 text-xs normal-case text-primary font-medium animate-pulse">(Loading...)</span>}
+                {fetchingMembers && <span className="ml-2 text-xs text-primary font-medium animate-pulse">(Loading...)</span>}
               </label>
               <input
                 type="text"
@@ -347,20 +345,20 @@ function AttendanceAdmin() {
                 onKeyDown={handleCustomEnter}
                 onFocus={() => { if (name && filteredMembers.length > 0) setShowDropdown(true) }}
                 onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                className="w-full px-5 py-4 bg-white/5 dark:bg-black/20 border border-white/10 dark:border-white/5 rounded-2xl focus:outline-none focus:border-primary/60 dark:focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-foreground/30 font-medium"
+                className="w-full px-3.5 py-2.5 bg-background border border-foreground/15 dark:border-white/15 rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-sm text-foreground placeholder:text-muted/60 font-medium min-h-[44px]"
                 placeholder="Search name or type & press Enter..."
                 autoComplete="off"
               />
               {/* DROPDOWN */}
               {showDropdown && filteredMembers.length > 0 && (
-                <ul className="absolute z-30 w-full mt-[84px] max-h-60 overflow-auto bg-white/90 dark:bg-black/90 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.1)] custom-scrollbar">
+                <ul className="absolute z-30 w-full top-full mt-1 max-h-60 overflow-auto bg-card border border-foreground/15 dark:border-white/15 rounded-lg shadow-xl">
                   {filteredMembers.map((m, idx) => (
                     <li
                       key={idx}
                       onMouseDown={() => handleSelectMember(m)}
-                      className="px-5 py-3 hover:bg-primary/20 dark:hover:bg-primary/30 cursor-pointer text-foreground font-medium transition-colors border-b border-white/10 dark:border-white/5 last:border-b-0"
+                      className="px-4 py-2.5 hover:bg-primary/10 cursor-pointer text-sm text-foreground font-medium transition-colors border-b border-foreground/[0.06] dark:border-white/[0.06] last:border-b-0"
                     >
-                      {m.name} {m.department || m.division ? <span className="text-sm opacity-60 ml-1">({[m.department, m.division].filter(Boolean).join(' ')})</span> : (m.club || m.college ? <span className="text-sm opacity-60 ml-1">({m.club || m.college})</span> : '')}
+                      {m.name} {m.department || m.division ? <span className="text-xs text-muted ml-1">({[m.department, m.division].filter(Boolean).join(' ')})</span> : (m.club || m.college ? <span className="text-xs text-muted ml-1">({m.club || m.college})</span> : '')}
                     </li>
                   ))}
                 </ul>
@@ -371,32 +369,36 @@ function AttendanceAdmin() {
               type="button"
               onClick={handleSubmit}
               disabled={loading || selectedAttendees.length === 0}
-              className="w-full inline-flex justify-center items-center gap-3 bg-gradient-to-r from-primary to-primary-hover hover:from-primary-hover hover:to-primary text-white font-black text-lg py-4 px-10 rounded-full shadow-[0_10px_30px_rgba(var(--primary)_/_0.3)] transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(var(--primary)_/_0.4)] disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none mt-6"
+              className="w-full inline-flex justify-center items-center gap-2 bg-primary hover:bg-primary-hover text-white font-semibold text-sm py-3 px-6 rounded-lg transition-colors disabled:opacity-50 min-h-[44px]"
             >
-              {loading ? "SUBMITTING..." : `LOG ${selectedAttendees.length > 0 ? selectedAttendees.length : ''} ATTENDANCE`}
-              {!loading && <span className="text-2xl leading-none">↗</span>}
+              <span>{loading ? "Submitting..." : `Log ${selectedAttendees.length > 0 ? selectedAttendees.length : ''} Attendance`}</span>
+              {!loading && <ArrowUpRight size={16} />}
             </button>
           </div>
         </div>
 
         {/* RIGHT COLUMN - SELECTED ATTENDEES LIST */}
-        <div className="w-full lg:w-1/3 relative bg-white/5 dark:bg-black/20 backdrop-blur-2xl border border-white/10 p-6 md:p-8 rounded-[2.5rem] flex flex-col h-full lg:h-[80vh]">
-          <h3 className="text-2xl font-bold text-foreground mb-2">Selected List</h3>
-          <p className="text-sm text-primary mb-6">Total Selected: {selectedAttendees.length}</p>
+        <div className="bg-card border border-foreground/10 dark:border-white/10 p-5 sm:p-6 rounded-xl flex flex-col lg:max-h-[75vh]">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-foreground/[0.08] dark:border-white/[0.08]">
+            <h2 className="text-base font-bold text-foreground">Selected List</h2>
+            <span className="text-xs font-semibold text-primary tabular-nums">
+              {selectedAttendees.length} added
+            </span>
+          </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-3">
+          <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[320px] lg:max-h-none">
             {selectedAttendees.length === 0 ? (
-              <div className="text-muted text-center italic mt-10">
+              <div className="text-muted text-sm text-center py-8">
                 Search and add attendees to build your list.
               </div>
             ) : (
               selectedAttendees.map((attendee, idx) => (
-                <div key={idx} className="flex items-center justify-between bg-white/10 dark:bg-black/30 p-4 rounded-2xl border border-white/5">
-                  <div className="flex flex-col overflow-hidden">
-                    <span className="text-foreground font-bold truncate">
+                <div key={idx} className="flex items-center justify-between bg-background px-3.5 py-2.5 rounded-lg border border-foreground/10 dark:border-white/10">
+                  <div className="flex flex-col overflow-hidden min-w-0">
+                    <span className="text-sm text-foreground font-semibold truncate">
                       {attendee.name}
                       {(attendee.department || attendee.division) && (
-                        <span className="ml-1 opacity-80 text-sm font-medium">
+                        <span className="ml-1 text-muted text-xs font-normal">
                           ({[attendee.department, attendee.division].filter(Boolean).join(' ')})
                         </span>
                       )}
@@ -404,10 +406,12 @@ function AttendanceAdmin() {
                     <span className="text-xs text-muted truncate">{attendee.type} {attendee.otherClub && `(${attendee.otherClub})`}</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => removeAttendee(idx)}
-                    className="ml-3 w-8 h-8 flex-shrink-0 flex items-center justify-center bg-danger/20 text-danger hover:bg-danger hover:text-white transition-colors rounded-full"
+                    aria-label={`Remove ${attendee.name}`}
+                    className="ml-2 p-2 min-w-[36px] min-h-[36px] flex-shrink-0 flex items-center justify-center text-muted hover:text-danger hover:bg-danger/10 transition-colors rounded-lg"
                   >
-                    ✕
+                    <X size={15} />
                   </button>
                 </div>
               ))
@@ -416,7 +420,7 @@ function AttendanceAdmin() {
         </div>
 
       </div>
-    </div>
+    </AdminShell>
   );
 }
 

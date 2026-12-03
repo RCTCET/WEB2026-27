@@ -4,8 +4,15 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Layout from './layout';
 import { ThemeProvider } from './context/themeContext';
 import { HelmetProvider } from 'react-helmet-async';
-import { AdminAuthProvider } from './context/AdminAuthContext';
+import { AdminAuthProvider, useAdminAuth, getDefaultAdminRoute } from './context/AdminAuthContext';
 import ProtectedRoute from './Components/Admin/ProtectedRoute';
+
+const AdminHomeRedirect = () => {
+  const { admin, loading } = useAdminAuth();
+  if (loading) return null;
+  if (!admin) return <Navigate to="/admin/login" replace />;
+  return <Navigate to={getDefaultAdminRoute(admin)} replace />;
+};
 
 const Home = lazy(() => import('./pages/home'));
 const Achievement = lazy(() => import('./pages/Achievement').then(m => ({ default: m.Achievement })));
@@ -28,6 +35,7 @@ const AdminCreateEvent = lazy(() => import('./pages/Admin/CreateEvent'));
 const AdminEditEvent = lazy(() => import('./pages/Admin/EditEvent'));
 const AdminRoleManager = lazy(() => import('./pages/Admin/RoleManager'));
 const AdminChangePassword = lazy(() => import('./pages/Admin/ChangePassword'));
+const MemberPortal = lazy(() => import('./pages/MemberPortal'));
 
 import ScrollToTop from './Components/ScrollToTop';
 
@@ -66,17 +74,24 @@ function App() {
             <ScrollToTop />
             <Suspense fallback={Loader}>
               <Routes>
-                {/* ── Admin routes (no Layout wrapper) ── */}
-                <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+                {/* ── Unified Login & Member Portal (outside Layout) ── */}
+                <Route path="/login" element={<AdminLogin />} />
+                <Route path="/member" element={<ProtectedRoute requireActiveMember={true}><MemberPortal /></ProtectedRoute>} />
+                <Route path="/member/*" element={<ProtectedRoute requireActiveMember={true}><MemberPortal /></ProtectedRoute>} />
+
+                {/* ── Admin routes (no Layout wrapper, synchronized with backend RBAC permissions) ── */}
+                <Route path="/admin" element={<AdminHomeRedirect />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
-                <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-                <Route path="/admin/change-password" element={<ProtectedRoute><AdminChangePassword /></ProtectedRoute>} />
-                <Route path="/admin/create-event" element={<ProtectedRoute allowedPositions={['PRESIDENT', 'SECRETARY', 'JOINT_SECRETARY', 'VICE_PRESIDENT', 'CORE']}><AdminCreateEvent /></ProtectedRoute>} />
-                <Route path="/admin/edit-event/:eventId" element={<ProtectedRoute allowedPositions={['PRESIDENT', 'SECRETARY', 'JOINT_SECRETARY', 'VICE_PRESIDENT', 'CORE']}><AdminEditEvent /></ProtectedRoute>} />
-                <Route path="/admin/attendance" element={<ProtectedRoute allowedPositions={['PRESIDENT', 'SECRETARY', 'JOINT_SECRETARY', 'VICE_PRESIDENT', 'CORE', 'AVENUE_DIRECTOR']}><AttendanceAdmin /></ProtectedRoute>} />
-                <Route path="/admin/hrd-dashboard" element={<ProtectedRoute allowedPositions={['PRESIDENT', 'SECRETARY', 'SAA', 'CP_HRD']}><HrdDashboard /></ProtectedRoute>} />
-                <Route path="/admin/attendance-log" element={<ProtectedRoute allowedPositions={['PRESIDENT', 'SECRETARY', 'SAA', 'CP_HRD']}><HrdDashboard /></ProtectedRoute>} />
-                <Route path="/admin/roles" element={<ProtectedRoute isMasterAdminOnly={true}><AdminRoleManager /></ProtectedRoute>} />
+                <Route path="/admin/dashboard" element={<ProtectedRoute requiredPermission="events:manage"><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/change-password" element={<ProtectedRoute allowAuthenticated={true}><AdminChangePassword /></ProtectedRoute>} />
+                <Route path="/admin/create-event" element={<ProtectedRoute requiredPermission="events:manage"><AdminCreateEvent /></ProtectedRoute>} />
+                <Route path="/admin/edit-event/:eventId" element={<ProtectedRoute requiredPermission="events:manage"><AdminEditEvent /></ProtectedRoute>} />
+                <Route path="/admin/attendance" element={<ProtectedRoute requiredPermission="attendance:write"><AttendanceAdmin /></ProtectedRoute>} />
+                <Route path="/admin/hrd-dashboard" element={<ProtectedRoute requiredPermission="hrd:read"><HrdDashboard /></ProtectedRoute>} />
+                <Route path="/admin/attendance-log" element={<ProtectedRoute requiredPermission="hrd:read"><HrdDashboard /></ProtectedRoute>} />
+                <Route path="/admin/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
+                <Route path="/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
+                <Route path="/admin/roles" element={<ProtectedRoute requiredPermission="roles:manage"><AdminRoleManager /></ProtectedRoute>} />
 
                 {/* ── Public routes (with Layout) ── */}
                 <Route path="/" element={<Layout />}>
@@ -86,7 +101,6 @@ function App() {
                   {/* club hub start */}
                   <Route path="avenue" element={<Avenue />} />
                   <Route path="achievement" element={<Achievement />} />
-                  <Route path="saa-fine" element={<ProtectedRoute isSaaOnly={true}><SaaFineTable /></ProtectedRoute>} />
                   <Route path="meet-the-team" element={<TeamPage />} />
                   <Route path="feedback" element={<FeedBack />} />
                   {/* club hub finish */}

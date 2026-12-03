@@ -6,7 +6,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import toast, { Toaster } from "react-hot-toast";
 import { QRCodeSVG } from "qrcode.react";
-import { Calendar, Clock, Users, Award, AlertCircle, XCircle, CheckCircle, Upload, ChevronRight, ChevronLeft } from "lucide-react";
+import { Calendar, Clock, Users, Award, AlertCircle, XCircle, CheckCircle, Upload, ChevronRight, ChevronLeft, Sparkles, ShieldCheck } from "lucide-react";
+import { useAdminAuth } from "../context/AdminAuthContext";
 
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL;
 const CLOUDINARY_CLOUD = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'dtc2xaeaf';
@@ -15,9 +16,28 @@ const CLOUDINARY_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'rctc
 const TCET_YEARS = ["FE", "SE", "TE", "BE"];
 const EXTERNAL_YEARS = ["1st Year", "2nd Year", "3rd Year", "4th Year", "Postgraduate", "Working Professional / Other"];
 
+const formatEventDescription = (raw) => {
+  if (!raw) return "";
+  return String(raw)
+    .replace(/\r\n/g, "\n")
+    // Convert WhatsApp single-asterisk *bold* to Markdown **bold**
+    .replace(/(^|[\s(>])\*([^*\n]+)\*(?=[\s).,!?:;<]|$)/g, "$1**$2**")
+    // Put inline bullet points onto their own markdown list lines
+    .replace(/\s*•\s+/g, "\n- ")
+    // Add clean line breaks before common event metadata labels
+    .replace(/\s+(?=(?:Location|Venue|Date|Time|Deadline|Team Size|Time Limit|Submission|Fees?|Entry Fee|Prize|Note)\s*:)/gi, "\n\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+};
+
 const EventRegistration = () => {
   const { eventId } = useParams();
   const navigate = useNavigate();
+  const { admin, getToken } = useAdminAuth();
+  const [memberPrefilled, setMemberPrefilled] = useState(null);
+  const [editingMemberDetails, setEditingMemberDetails] = useState(false);
+  const [rosterSearchResults, setRosterSearchResults] = useState({});
+  const [rosterSearchQuery, setRosterSearchQuery] = useState({});
 
   const [eventData, setEventData] = useState(null);
   const [loadingEvent, setLoadingEvent] = useState(true);
@@ -37,12 +57,7 @@ const EventRegistration = () => {
   });
   const [customFieldData, setCustomFieldData] = useState({});
 
-  // Autocomplete
-  const [members, setMembers] = useState([]);
-  const [filteredMembers, setFilteredMembers] = useState([]);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [fetchingMembers, setFetchingMembers] = useState(false);
-  const [autofilled, setAutofilled] = useState(false);
+  // Registration options
   const [wantsMembershipUpgrade, setWantsMembershipUpgrade] = useState(false);
 
   // Team Event State
@@ -142,111 +157,53 @@ const EventRegistration = () => {
       }
     };
 
-    const loadMembers = async () => {
-      setFetchingMembers(true);
+    load();
+  }, [eventId]);
+
+  useEffect(() => {
+    let active = true;
+    const loadMemberPrefill = async () => {
+      if (!admin?.isActiveMember) {
+        setMemberPrefilled(null);
+        return;
+      }
       try {
-        const res = await fetch(`${BACKEND_URL}/api/attendance/members`);
+        const token = await getToken();
+        if (!token) return;
+        const res = await fetch(`${BACKEND_URL}/api/member/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
         const data = await res.json();
-        if (data.status === 'success') {
-          const all = [
-            ...(data.homeMembers || []).map(m => ({ ...m, _type: 'TCET Rotaractor' })),
-            ...(data.ambassadorials || []).map(m => ({ ...m, _type: 'Other college Rotaractor' })),
-            ...(data.nonRotaractors || []).map(m => ({ ...m, _type: 'Non Rotaractor' }))
-          ];
-          setMembers(all);
-        }
-      } catch (err) {
-        console.error("Failed to load members", err);
-      } finally {
-        setFetchingMembers(false);
+        if (!active || !data?.member) return;
+        const m = data.member;
+        setMemberPrefilled(m);
+        setIsFromTcet(true);
+        setFormData((prev) => ({
+          ...prev,
+          name: m.name || prev.name,
+          email: m.email || prev.email,
+          phone: m.phone || prev.phone,
+          branch: m.department || prev.branch,
+          collegeName: "TCET",
+          yearOfStudy: m.yearOfStudy || m.year || prev.yearOfStudy,
+          division: m.division || prev.division,
+          rollNumber: m.rollNumber || prev.rollNumber,
+          isMember: "Yes",
+        }));
+      } catch {
+        // Non-blocking: member can still submit manually if prefill fails
       }
     };
-
-    load();
-    loadMembers();
-  }, [eventId]);
+    loadMemberPrefill();
+    return () => {
+      active = false;
+    };
+  }, [admin, getToken]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    if (name === "name" && autofilled) {
-      // User manually edited the name after it was autofilled, reset the other fields to prevent mismatched data
-      setFormData(prev => ({
-        ...prev,
-        [name]: value,
-        email: "",
-        phone: "",
-        branch: "",
-        yearOfStudy: "",
-        division: "",
-        rollNumber: ""
-      }));
-      setAutofilled(false);
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
-    }
-
-    if (name === "name") {
-      if (value.trim() === '') {
-        setFilteredMembers([]);
-        setShowDropdown(false);
-      } else {
-        const filtered = members.filter(m =>
-          (m.name || m.Name || "").toLowerCase().includes(value.toLowerCase())
-        );
-        setFilteredMembers(filtered);
-        setShowDropdown(true);
-      }
-    }
-  };
-
-  const handleSelectMember = async (m) => {
-    // Determine membership status based on the list they came from
-    const memberVal = (m._type === 'TCET Rotaractor' || m._type === 'Other college Rotaractor') ? 'Yes' : 'No';
-    const isTCET = (m._type === 'TCET Rotaractor' || m._type === 'Non Rotaractor' && (!m.college || m.college.toUpperCase() === 'TCET'));
-
-    // First, optimistically set what we already know from the dropdown list
-    setFormData(prev => ({
-      ...prev,
-      name: m.name || m.Name || prev.name,
-      email: m.email || m.Email || prev.email,
-      phone: m.number || m.phone || m['Phone Number'] || prev.phone,
-      branch: m.department || m.branch || prev.branch,
-      yearOfStudy: m.yearOfStudy || m['Year of Study'] || prev.yearOfStudy,
-      division: m.division || prev.division,
-      rollNumber: m.rollNumber || m['Roll No'] || prev.rollNumber,
-      collegeName: m.college || m.club || (isTCET ? 'TCET' : prev.collegeName),
-      isMember: memberVal
-    }));
-    setIsFromTcet(isTCET);
-    setShowDropdown(false);
-    setAutofilled(true);
-
-    // Now fetch full details from the backend prefill API
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/members/prefill`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName: m.name || m.Name })
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        if (result.found && result.data) {
-          toast.success("Fetched additional member details!", { duration: 3000 });
-          setFormData(prev => ({
-            ...prev,
-            phone: result.data.phone || prev.phone,
-            branch: result.data.department || prev.branch,
-            yearOfStudy: result.data.year || prev.yearOfStudy,
-            division: result.data.division || prev.division,
-            rollNumber: result.data.rollNumber || prev.rollNumber,
-          }));
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching full member details:", error);
-    }
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleCustomChange = (label, value) => {
@@ -263,6 +220,13 @@ const EventRegistration = () => {
   };
 
   const uploadFileToCloudinary = async (file) => {
+    const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Attachment must be 5 MB or smaller.");
+    }
+    if (file.type && !allowedMimeTypes.includes(file.type)) {
+      throw new Error("Only JPG, PNG, WEBP, or PDF files are allowed.");
+    }
     const data = new FormData();
     data.append("file", file);
     data.append("upload_preset", CLOUDINARY_PRESET);
@@ -462,8 +426,12 @@ const EventRegistration = () => {
         for (let i = 0; i < teamMembersCount; i++) {
           const member = teamMembersData[i] || { name: '', phone: '', rotaractor: 'Non-Rotaractor', college: '', wantsUpgrade: false };
           payload[`Member ${i + 1} Rotaractor?`] = member.rotaractor;
-          payload[`Member ${i + 1} Name`] = member.name;
-          payload[`Member ${i + 1} Phone`] = member.phone;
+          if (member.rotaractor === 'TCET Rotaractor' && member.memberId) {
+            payload[`Member ${i + 1} MemberId`] = member.memberId;
+          } else {
+            payload[`Member ${i + 1} Name`] = member.name;
+            payload[`Member ${i + 1} Phone`] = member.phone;
+          }
           if (member.college) {
             payload[`Member ${i + 1} College / Club`] = member.college;
           }
@@ -488,11 +456,18 @@ const EventRegistration = () => {
         }
       }
 
+      const authToken = admin ? await getToken() : null;
+      const headers = {
+        "Content-Type": "application/json",
+        "Idempotency-Key": `${eventId}-${formData.email.trim().toLowerCase()}-${teamMembersCount}`,
+      };
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
+
       const res = await fetch(`${BACKEND_URL}/api/events/${encodeURIComponent(eventId)}/register`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers,
         body: JSON.stringify(payload),
       });
       const result = await res.json();
@@ -567,7 +542,101 @@ const EventRegistration = () => {
     );
   }
 
+  const handleRosterSearch = async (idx, q) => {
+    setRosterSearchQuery((prev) => ({ ...prev, [idx]: q }));
+    if (!admin?.isActiveMember || String(q || "").trim().length < 2) {
+      setRosterSearchResults((prev) => ({ ...prev, [idx]: [] }));
+      return;
+    }
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const res = await fetch(`${BACKEND_URL}/api/member/roster-search?q=${encodeURIComponent(q.trim())}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setRosterSearchResults((prev) => ({ ...prev, [idx]: Array.isArray(data.members) ? data.members : [] }));
+    } catch {
+      // Ignore transient search errors
+    }
+  };
+
   const yearOptions = isFromTcet ? TCET_YEARS : EXTERNAL_YEARS;
+
+  const nonSectionCustomFields = (eventData?.formFields || []).filter((f) => f.type !== "section");
+  const isOneClickEligible = Boolean(
+    admin?.isActiveMember &&
+      eventData &&
+      !eventData.isTeamEvent &&
+      nonSectionCustomFields.length === 0
+  );
+
+  const quickMemberPrice = (() => {
+    const raw = String(eventData?.memberPrice ?? "0").trim();
+    if (!raw || raw.toLowerCase() === "free") return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  })();
+  const quickIsPaid = quickMemberPrice > 0;
+  const quickUpiLink =
+    quickIsPaid && eventData?.upiId
+      ? `upi://pay?pa=${eventData.upiId}&pn=Rotaract+Club+TCET&am=${quickMemberPrice}&cu=INR&tn=${encodeURIComponent(eventData.eventName)}`
+      : "";
+
+  const handleQuickRegister = async (e) => {
+    e.preventDefault();
+    if (!admin?.isActiveMember || !eventData) return;
+    if (quickIsPaid && !paymentReceipt) {
+      toast.error("Please upload payment receipt first.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      let receiptUrl = "";
+      if (quickIsPaid && paymentReceipt) {
+        toast.loading("Uploading receipt...", { id: "quick-receipt" });
+        setUploadingReceipt(true);
+        receiptUrl = await uploadFileToCloudinary(paymentReceipt);
+        setUploadingReceipt(false);
+        toast.dismiss("quick-receipt");
+      }
+
+      const token = await getToken();
+      if (!token) throw new Error("Please sign in again.");
+
+      const res = await fetch(`${BACKEND_URL}/api/events/${encodeURIComponent(eventId)}/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "Idempotency-Key": `${eventId}-${(admin.email || "").trim().toLowerCase()}-quick`,
+        },
+        body: JSON.stringify({
+          action: "submit",
+          id: eventId,
+          quickRegister: true,
+          receiptUrl,
+        }),
+      });
+      const result = await res.json();
+      if (result.success) {
+        toast.success("1-Click Member Registration confirmed!");
+        setEventStatus("success");
+      } else if (result.reason === "FORM_FULL") {
+        setEventStatus("full");
+        toast.error("Registrations are now full!");
+      } else {
+        throw new Error(result.error || "Unknown error");
+      }
+    } catch (err) {
+      toast.error(err.message || "Quick registration failed. Please use the full form below.");
+    } finally {
+      setIsSubmitting(false);
+      setUploadingReceipt(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background transition-colors py-12 px-4 flex justify-center pt-24 pb-20">
@@ -589,7 +658,20 @@ const EventRegistration = () => {
                 {eventData.avenue}
               </span>
               <h2 className="text-xl font-black text-foreground">{eventData.eventName}</h2>
-              <p className="text-foreground/60 text-sm leading-relaxed">{eventData.eventDescription}</p>
+              <div className="text-foreground/75 text-sm leading-relaxed space-y-2">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    p: ({ ...props }) => <p className="mb-2 last:mb-0" {...props} />,
+                    ul: ({ ...props }) => <ul className="list-disc pl-4 space-y-1 my-1.5" {...props} />,
+                    ol: ({ ...props }) => <ol className="list-decimal pl-4 space-y-1 my-1.5" {...props} />,
+                    strong: ({ ...props }) => <strong className="font-bold text-foreground" {...props} />,
+                    a: ({ ...props }) => <a className="text-primary hover:underline font-semibold" {...props} target="_blank" rel="noopener noreferrer" />,
+                  }}
+                >
+                  {formatEventDescription(eventData.eventDescription)}
+                </ReactMarkdown>
+              </div>
 
               <div className="border-t border-white/10 dark:border-white/5 pt-3 flex flex-col gap-2 text-sm text-foreground/60">
                 <div className="flex items-center gap-2"><Calendar size={13} />{eventData.date}</div>
@@ -624,7 +706,113 @@ const EventRegistration = () => {
         </div>
 
         {/* ── Right: Form ── */}
-        <div className="md:col-span-3">
+        <div className="md:col-span-3 space-y-5">
+          {/* Member Identity Banner */}
+          {admin?.isActiveMember ? (
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck size={18} className="text-emerald-500 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-foreground">
+                    Signed in as Verified Member: {memberPrefilled?.name || admin.name || admin.email}
+                  </p>
+                  <p className="text-xs text-foreground/65">
+                    Verified RCTCET Member pricing enabled.
+                  </p>
+                </div>
+              </div>
+              <Link to="/member" className="text-xs font-bold text-primary hover:underline">
+                Member Portal →
+              </Link>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-primary/25 bg-primary/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-foreground">
+                  Are you an official RCTCET Member?
+                </p>
+                <p className="text-xs text-foreground/65">
+                  Sign in for 1-click registration &amp; verified member pricing, or continue below as a Guest.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link
+                  to={`/login?returnTo=${encodeURIComponent(`/event/${eventId}`)}`}
+                  className="px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
+                >
+                  Member Sign In
+                </Link>
+                <Link
+                  to={`/login?tab=activate&returnTo=${encodeURIComponent(`/event/${eventId}`)}`}
+                  className="px-3 py-1.5 rounded-xl border border-primary/30 text-foreground text-xs font-semibold hover:bg-primary/10 transition-colors"
+                >
+                  Activate
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Instant 1-Click Registration Card for Eligible Active Members */}
+          {isOneClickEligible && (
+            <form
+              onSubmit={handleQuickRegister}
+              className="rounded-3xl border border-primary/30 bg-white/15 dark:bg-black/35 backdrop-blur-2xl p-6 shadow-xl space-y-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={18} className="text-primary" />
+                  <h3 className="text-base sm:text-lg font-black text-foreground">
+                    1-Click Member Registration
+                  </h3>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-primary text-white">
+                  {quickIsPaid ? `₹${quickMemberPrice}` : "Free"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-white/10 dark:bg-black/25 rounded-2xl p-3.5 border border-white/10">
+                <div>
+                  <span className="text-foreground/50 block">Registering As</span>
+                  <span className="font-bold text-foreground">{formData.name || "—"}</span>
+                </div>
+                <div>
+                  <span className="text-foreground/50 block">Account Email</span>
+                  <span className="font-bold text-foreground truncate block">{formData.email || "—"}</span>
+                </div>
+              </div>
+
+              {quickIsPaid && (
+                <div className="p-4 rounded-2xl border border-white/20 bg-white/10 dark:bg-black/20 space-y-3">
+                  <p className="text-xs font-semibold text-foreground">
+                    Verified Member Fee: ₹{quickMemberPrice} — Scan UPI QR &amp; attach receipt to complete 1-Click Registration:
+                  </p>
+                  {quickUpiLink && (
+                    <div className="bg-white p-2.5 rounded-xl w-fit shadow">
+                      <QRCodeSVG value={quickUpiLink} size={120} />
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    required
+                    disabled={uploadingReceipt || isSubmitting}
+                    onChange={(e) => setPaymentReceipt(e.target.files[0])}
+                    className={`${inputCls} file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-primary file:text-white`}
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSubmitting || uploadingReceipt}
+                className="w-full bg-primary hover:bg-primary/90 disabled:opacity-60 text-white font-black py-3.5 rounded-xl transition-all shadow-lg shadow-primary/20 uppercase tracking-wider text-sm"
+              >
+                {isSubmitting ? "Submitting 1-Click Registration..." : "1-Click Register as Member"}
+              </button>
+            </form>
+          )}
+
+          {!isOneClickEligible && (
           <form onSubmit={navigateNext} className="bg-white/10 dark:bg-black/30 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/20 dark:border-white/10">
             <AnimatePresence mode="wait">
 
@@ -704,84 +892,123 @@ const EventRegistration = () => {
                   {/* Standard Form Fields only on root section */}
                   {currentSection.id === 'root' && (
                     <>
-                      {/* External toggle */}
-                      {eventData.externalAllowed && (
-                        <div className="flex gap-3 p-4 rounded-2xl border border-white/20 dark:border-white/10 bg-white/10 dark:bg-black/20 mb-2">
-                          <span className="text-sm font-semibold text-foreground/70 mr-1">Are you from TCET?</span>
-                          {["Yes", "No"].map(v => (
+                      {admin?.isActiveMember && memberPrefilled && !editingMemberDetails && formData.name && formData.email && formData.phone && formData.branch && formData.yearOfStudy ? (
+                        <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                              Member Profile Auto-Filled
+                            </span>
                             <button
-                              key={v}
                               type="button"
-                              onClick={() => { setIsFromTcet(v === "Yes"); setFormData(p => ({ ...p, yearOfStudy: "", collegeName: v === "Yes" ? "TCET" : "" })); }}
-                              className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-all ${isFromTcet === (v === "Yes") ? "bg-primary text-white border-primary" : "bg-transparent text-foreground/60 border-white/20"}`}
+                              onClick={() => setEditingMemberDetails(true)}
+                              className="text-xs font-semibold text-primary hover:underline"
                             >
-                              {v}
+                              Edit details
                             </button>
-                          ))}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <div>
+                              <span className="text-foreground/50 block">Registering As</span>
+                              <span className="font-semibold text-foreground">{formData.name}</span>
+                            </div>
+                            <div>
+                              <span className="text-foreground/50 block">Account Email</span>
+                              <span className="font-semibold text-foreground truncate block">{formData.email}</span>
+                            </div>
+                          </div>
                         </div>
+                      ) : (
+                        <>
+                          {admin?.isActiveMember && editingMemberDetails && (
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setEditingMemberDetails(false)}
+                                className="text-xs font-semibold text-primary hover:underline"
+                              >
+                                Collapse pre-filled profile
+                              </button>
+                            </div>
+                          )}
+
+                          {/* External toggle */}
+                          {!admin?.isActiveMember && eventData.externalAllowed && (
+                            <div className="flex gap-3 p-4 rounded-2xl border border-white/20 dark:border-white/10 bg-white/10 dark:bg-black/20 mb-2">
+                              <span className="text-sm font-semibold text-foreground/70 mr-1">Are you from TCET?</span>
+                              {["Yes", "No"].map(v => (
+                                <button
+                                  key={v}
+                                  type="button"
+                                  onClick={() => { setIsFromTcet(v === "Yes"); setFormData(p => ({ ...p, yearOfStudy: "", collegeName: v === "Yes" ? "TCET" : "" })); }}
+                                  className={`px-4 py-1.5 rounded-full text-sm font-bold border transition-all ${isFromTcet === (v === "Yes") ? "bg-primary text-white border-primary" : "bg-transparent text-foreground/60 border-white/20"}`}
+                                >
+                                  {v}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="relative flex flex-col mb-2">
+                            <label className={labelCls}>
+                              Full Name *
+                            </label>
+                            <input
+                              type="text"
+                              name="name"
+                              value={formData.name}
+                              onChange={handleChange}
+                              className={inputCls}
+                              required
+                              autoComplete="name"
+                            />
+                          </div>
+
+                          <Input label="Email Address *" name="email" type="email" value={formData.email} onChange={handleChange} required />
+                          <Input label="Phone Number *" name="phone" type="tel" value={formData.phone} onChange={handleChange} required />
+
+                          {isFromTcet
+                            ? <Input label="Branch / Department *" name="branch" value={formData.branch} onChange={handleChange} required />
+                            : <Input label="College / Organization Name *" name="collegeName" value={formData.collegeName} onChange={handleChange} placeholder="e.g. TCET, TCS, or Freelance" required />
+                          }
+
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className={labelCls}>Year of Study *</label>
+                              <select name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className={inputCls}>
+                                <option value="">Select Year</option>
+                                {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+                              </select>
+                            </div>
+                            {isFromTcet && <Input label="Division" name="division" value={formData.division} onChange={handleChange} />}
+                          </div>
+
+                          {isFromTcet && <Input label="Roll Number" name="rollNumber" value={formData.rollNumber} onChange={handleChange} />}
+
+                          <div>
+                            <label className={labelCls}>Rotaract Member? *</label>
+                            {admin?.isActiveMember ? (
+                              <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-bold text-foreground">
+                                Verified Active RCTCET Member (Applied automatically)
+                              </div>
+                            ) : isFromTcet ? (
+                              <div className="p-3 rounded-xl border border-white/15 bg-white/5 text-xs text-foreground/75">
+                                Guest / Non-Member Pricing (RCTCET members must{' '}
+                                <Link to={`/login?returnTo=${encodeURIComponent(`/event/${eventId}`)}`} className="text-primary font-bold underline">
+                                  sign in
+                                </Link>{' '}
+                                for verified member discounts.)
+                              </div>
+                            ) : (
+                              <select name="isMember" value={formData.isMember} onChange={handleChange} required className={inputCls}>
+                                <option value="No">Not a member</option>
+                                <option value="Yes">Yes, I am a Non-TCET Rotaract member</option>
+                              </select>
+                            )}
+                          </div>
+                        </>
                       )}
 
-                      <div className="relative flex flex-col mb-2">
-                        <label className={labelCls}>
-                          Full Name *
-                          {fetchingMembers && <span className="ml-2 text-xs normal-case text-primary font-medium animate-pulse">(Loading members database...)</span>}
-                        </label>
-                        <input
-                          type="text"
-                          name="name"
-                          value={formData.name}
-                          onChange={handleChange}
-                          onFocus={() => { if (formData.name && filteredMembers.length > 0) setShowDropdown(true) }}
-                          onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                          className={inputCls}
-                          required
-                          autoComplete="off"
-                        />
-                        {showDropdown && filteredMembers.length > 0 && (
-                          <ul className="absolute z-30 w-full mt-[72px] max-h-60 overflow-auto bg-white/90 dark:bg-black/90 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl shadow-xl custom-scrollbar">
-                            {filteredMembers.map((m, idx) => (
-                              <li
-                                key={idx}
-                                onMouseDown={() => handleSelectMember(m)}
-                                className="px-5 py-3 hover:bg-primary/20 cursor-pointer text-foreground font-medium transition-colors border-b border-white/10 dark:border-white/5 last:border-b-0"
-                              >
-                                {m.name || m.Name} <span className="text-sm opacity-60 ml-1">({m.college || m.club || m.department || m.branch || "TCET"})</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <Input label="Email Address *" name="email" type="email" value={formData.email} onChange={handleChange} required />
-                      <Input label="Phone Number *" name="phone" type="tel" value={formData.phone} onChange={handleChange} required />
-
-                      {isFromTcet
-                        ? <Input label="Branch / Department *" name="branch" value={formData.branch} onChange={handleChange} required />
-                        : <Input label="College / Organization Name *" name="collegeName" value={formData.collegeName} onChange={handleChange} placeholder="e.g. TCET, TCS, or Freelance" required />
-                      }
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className={labelCls}>Year of Study *</label>
-                          <select name="yearOfStudy" value={formData.yearOfStudy} onChange={handleChange} required className={inputCls}>
-                            <option value="">Select Year</option>
-                            {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
-                          </select>
-                        </div>
-                        {isFromTcet && <Input label="Division" name="division" value={formData.division} onChange={handleChange} />}
-                      </div>
-
-                      {isFromTcet && <Input label="Roll Number" name="rollNumber" value={formData.rollNumber} onChange={handleChange} />}
-
-                      <div>
-                        <label className={labelCls}>Rotaract Member? *</label>
-                        <select name="isMember" value={formData.isMember} onChange={handleChange} required className={inputCls}>
-                          <option value="No">Not a member</option>
-                          <option value="Yes">Yes, I am a Rotaract member</option>
-                        </select>
-                      </div>
-
-                      {formData.isMember === "No" && hasMembershipUpgrade && (
+                      {!admin?.isActiveMember && formData.isMember === "No" && hasMembershipUpgrade && (
                         <div className="p-4 rounded-2xl border border-primary/30 bg-primary/10 flex flex-col gap-2.5 shadow-sm mt-1">
                           <div className="flex items-start justify-between gap-3">
                             <div>
@@ -847,27 +1074,15 @@ const EventRegistration = () => {
                       {teamMembersData.slice(0, teamMembersCount).map((member, idx) => (
                         <div key={idx} className="p-5 rounded-2xl border border-white/10 bg-white/5 dark:bg-black/20 flex flex-col gap-4">
                           <h4 className="font-bold text-primary tracking-wide">Team Member {idx + 1}</h4>
-                          <Input
-                            label={`Member ${idx + 1} Full Name *`}
-                            name={`member_${idx}_name`}
-                            value={member.name}
-                            onChange={(e) => handleTeamMemberChange(idx, 'name', e.target.value)}
-                            required
-                          />
-                          <Input
-                            label={`Member ${idx + 1} Phone Number *`}
-                            name={`member_${idx}_phone`}
-                            type="tel"
-                            value={member.phone}
-                            onChange={(e) => handleTeamMemberChange(idx, 'phone', e.target.value)}
-                            required
-                          />
                           <div>
                             <label className={labelCls}>Member {idx + 1} Membership Status *</label>
                             <select
                               name={`member_${idx}_rotaractor`}
                               value={member.rotaractor || "Non-Rotaractor"}
-                              onChange={(e) => handleTeamMemberChange(idx, 'rotaractor', e.target.value)}
+                              onChange={(e) => {
+                                handleTeamMemberChange(idx, 'rotaractor', e.target.value);
+                                handleTeamMemberChange(idx, 'memberId', '');
+                              }}
                               required
                               className={inputCls}
                             >
@@ -876,6 +1091,82 @@ const EventRegistration = () => {
                               <option value="Non-TCET Rotaractor">Non-TCET Rotaractor</option>
                             </select>
                           </div>
+
+                          {admin?.isActiveMember && member.rotaractor === 'TCET Rotaractor' ? (
+                            member.memberId ? (
+                              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                  <p className="font-bold text-foreground">{member.name}</p>
+                                  <p className="text-foreground/70">
+                                    {[member.branch, member.rollNumber ? `Roll ${member.rollNumber}` : ''].filter(Boolean).join(' · ') || 'Verified RCTCET Member'}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleTeamMemberChange(idx, 'memberId', '');
+                                    handleTeamMemberChange(idx, 'name', '');
+                                  }}
+                                  className="text-primary font-semibold hover:underline"
+                                >
+                                  Change
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                <label className={labelCls}>Search RCTCET Member (Name or Roll No) *</label>
+                                <input
+                                  type="text"
+                                  value={rosterSearchQuery[idx] || ''}
+                                  onChange={(e) => handleRosterSearch(idx, e.target.value)}
+                                  placeholder="Type at least 2 letters..."
+                                  className={inputCls}
+                                />
+                                {(rosterSearchQuery[idx] || '').trim().length >= 2 && (rosterSearchResults[idx] || []).length > 0 && (
+                                  <div className="rounded-xl border border-white/15 bg-background/95 divide-y divide-white/10 max-h-48 overflow-y-auto">
+                                    {rosterSearchResults[idx].map((m) => (
+                                      <button
+                                        key={m.memberId}
+                                        type="button"
+                                        onClick={() => {
+                                          handleTeamMemberChange(idx, 'memberId', m.memberId);
+                                          handleTeamMemberChange(idx, 'name', m.name);
+                                          handleTeamMemberChange(idx, 'branch', m.branch);
+                                          handleTeamMemberChange(idx, 'rollNumber', m.rollNumber);
+                                          setRosterSearchResults((prev) => ({ ...prev, [idx]: [] }));
+                                          setRosterSearchQuery((prev) => ({ ...prev, [idx]: '' }));
+                                        }}
+                                        className="w-full text-left px-3.5 py-2.5 text-xs hover:bg-primary/10 transition-colors"
+                                      >
+                                        <span className="font-bold text-foreground block">{m.name}</span>
+                                        <span className="text-foreground/60">
+                                          {[m.branch || 'TCET', m.rollNumber ? `Roll ${m.rollNumber}` : ''].filter(Boolean).join(' · ')}
+                                        </span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )
+                          ) : (
+                            <>
+                              <Input
+                                label={`Member ${idx + 1} Full Name *`}
+                                name={`member_${idx}_name`}
+                                value={member.name}
+                                onChange={(e) => handleTeamMemberChange(idx, 'name', e.target.value)}
+                                required
+                              />
+                              <Input
+                                label={`Member ${idx + 1} Phone Number *`}
+                                name={`member_${idx}_phone`}
+                                type="tel"
+                                value={member.phone}
+                                onChange={(e) => handleTeamMemberChange(idx, 'phone', e.target.value)}
+                                required
+                              />
+                            </>
+                          )}
                           {member.rotaractor === 'Non-TCET Rotaractor' && (
                             <Input
                               label={`Member ${idx + 1} College / Club / Organization Name`}
@@ -973,6 +1264,7 @@ const EventRegistration = () => {
 
             </AnimatePresence>
           </form>
+          )}
         </div>
       </motion.div>
     </div>

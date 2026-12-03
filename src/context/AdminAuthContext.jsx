@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+/* eslint-disable react/prop-types */
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 
@@ -16,6 +17,47 @@ const auth = getAuth(app);
 
 const AdminAuthContext = createContext(null);
 
+export const getDefaultAdminRoute = (adminProfile) => {
+  const perms = Array.isArray(adminProfile?.permissions) ? adminProfile.permissions : [];
+  if (perms.includes('*') || perms.includes('events:manage')) return '/admin/dashboard';
+  if (perms.includes('saa:fines:read')) return '/admin/saa-fine';
+  if (perms.includes('attendance:write')) return '/admin/attendance';
+  if (perms.includes('hrd:read')) return '/admin/attendance-log';
+  if (adminProfile?.isActiveMember) return '/member';
+  return '/admin/change-password';
+};
+
+async function fetchAuthoritativeProfile(user) {
+  const token = await user.getIdToken();
+  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/admin/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!res.ok) {
+    const err = new Error(`Authorization failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+
+  const data = await res.json();
+  if (!data?.user) {
+    throw new Error('Malformed profile response');
+  }
+
+  return {
+    email: data.user.email || user.email,
+    uid: data.user.uid || user.uid,
+    name: data.user.name || '',
+    position: data.user.position || 'GBM',
+    roles: Array.isArray(data.user.roles) ? data.user.roles : ['MEMBER'],
+    assignedAvenues: Array.isArray(data.user.assignedAvenues) ? data.user.assignedAvenues : [],
+    memberId: data.user.memberId || null,
+    membershipStatus: data.user.membershipStatus || 'NONE',
+    isActiveMember: Boolean(data.user.isActiveMember),
+    permissions: Array.isArray(data.user.permissions) ? data.user.permissions : [],
+  };
+}
+
 export const AdminAuthProvider = ({ children }) => {
   const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -23,22 +65,16 @@ export const AdminAuthProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        let position = "GBM";
-        let roles = ["MEMBER"];
         try {
-          const token = await user.getIdToken();
-          const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/admin/me`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          const data = await res.json();
-          if (data.user) {
-            position = data.user.position || "GBM";
-            roles = data.user.roles || ["MEMBER"];
-          }
+          const profile = await fetchAuthoritativeProfile(user);
+          setAdmin(profile);
         } catch (e) {
-          console.error("Failed to fetch user role from backend", e);
+          console.error('Failed to verify session with backend', e);
+          if (e.status === 401 || e.status === 403) {
+            await signOut(auth).catch(() => {});
+          }
+          setAdmin(null);
         }
-        setAdmin({ email: user.email, uid: user.uid, position, roles });
       } else {
         setAdmin(null);
       }
@@ -51,26 +87,15 @@ export const AdminAuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
-    
-    // Auth observer handles setting the admin state, but we can do it here immediately too for faster UI
-    let position = "GBM";
-    let roles = ["MEMBER"];
     try {
-      const token = await user.getIdToken();
-      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/admin/me`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (data.user) {
-        position = data.user.position || "GBM";
-        roles = data.user.roles || ["MEMBER"];
-      }
+      const profile = await fetchAuthoritativeProfile(user);
+      setAdmin(profile);
+      return { user, profile };
     } catch (e) {
-      console.error("Failed to fetch user role from backend", e);
+      await signOut(auth).catch(() => {});
+      setAdmin(null);
+      throw e;
     }
-    
-    setAdmin({ email: user.email, uid: user.uid, position, roles });
-    return user;
   };
 
   const logout = async () => {
@@ -78,15 +103,24 @@ export const AdminAuthProvider = ({ children }) => {
     setAdmin(null);
   };
 
-  const getToken = async () => {
+  const getToken = useCallback(async () => {
     if (auth.currentUser) {
       return await auth.currentUser.getIdToken();
     }
     return null;
-  };
+  }, []);
+
+  const hasPermission = useCallback(
+    (permission) => {
+      if (!admin || !permission) return false;
+      const perms = Array.isArray(admin.permissions) ? admin.permissions : [];
+      return perms.includes('*') || perms.includes(permission);
+    },
+    [admin]
+  );
 
   return (
-    <AdminAuthContext.Provider value={{ admin, login, logout, getToken, loading }}>
+    <AdminAuthContext.Provider value={{ admin, login, logout, getToken, hasPermission, loading }}>
       {children}
     </AdminAuthContext.Provider>
   );

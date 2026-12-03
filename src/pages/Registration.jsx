@@ -150,6 +150,9 @@ const RegistrationForm = () => {
 
   const [paymentReceipt, setPaymentReceipt] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const idempotencyKeyRef = React.useRef(
+    typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `mem-${Date.now()}`
+  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -202,6 +205,17 @@ const RegistrationForm = () => {
     try {
       let receiptUrl = "";
       if (paymentReceipt) {
+        const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+        if (paymentReceipt.size > 5 * 1024 * 1024) {
+          toast.error("Receipt file must be 5 MB or smaller.");
+          setIsSubmitting(false);
+          return;
+        }
+        if (paymentReceipt.type && !allowedMimeTypes.includes(paymentReceipt.type)) {
+          toast.error("Only JPG, PNG, WEBP, or PDF receipts are allowed.");
+          setIsSubmitting(false);
+          return;
+        }
         toast.loading("Uploading receipt to Cloudinary...", { id: "uploadToast" });
 
         const uploadData = new FormData();
@@ -229,11 +243,15 @@ const RegistrationForm = () => {
       const allowedKeys = ["email", "personalEmail", "gsuiteId", "firstName", "middleName", "lastName", "dob", "gender", "bloodGroup", "phone", "year", "department", "division", "rollNumber", "addressLine1", "addressLine2", "addressLine3", "pincode", "city", "railwayStation", "fatherName", "fatherAge", "fatherOccupation", "motherName", "motherAge", "motherOccupation", "motherOccupationOther", "parentContact", "hasSiblings", "siblingCount", "rotaractYear", "hobbies", "helpWith", "playSports", "sportsAchievement", "culturalActivities", "culturalAchievement", "paymentMethod"];
       const safeData = {};
       allowedKeys.forEach(key => safeData[key] = formData[key] || "");
+      if (!safeData.email) {
+        safeData.email = formData.personalEmail || (!/^n\/?a$/i.test(formData.gsuiteId || "") ? formData.gsuiteId : "");
+      }
 
       const response = await fetch(`${backendUrl}/api/members/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
         },
         body: JSON.stringify({
           ...safeData,

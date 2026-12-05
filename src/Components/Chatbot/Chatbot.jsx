@@ -252,6 +252,21 @@ export const Chatbot = () => {
                 </div>
               ))}
 
+              {messages.length <= 1 && !isLoading && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {["Upcoming Events", "How to Join?", "Current Theme", "Contact Us"].map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => sendMessage(q)}
+                      className="text-xs font-medium px-3 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {isLoading && (
                 <div className="flex justify-start">
                   <div className="max-w-[85%] px-5 py-4 rounded-2xl rounded-bl-sm shadow-md bg-card text-foreground border border-black/5 dark:border-white/5 flex items-center gap-2">

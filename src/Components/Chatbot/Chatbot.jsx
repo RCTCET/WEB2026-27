@@ -179,7 +179,7 @@ export const Chatbot = () => {
 
       {isChatOpen && (
         <div
-          className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm"
+          className="fixed top-16 inset-x-0 bottom-0 z-[9999] bg-black/40 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setChatOpen(false);

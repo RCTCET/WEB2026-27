@@ -395,7 +395,7 @@ export default function PhoenixHero() {
           >
             <img
               src="/sky_clouds_bg.jpg"
-              fetchPriority="high"
+              fetchpriority="high"
               alt="Daytime Blue Sky and Sunlit Clouds"
               className="w-full h-full object-cover object-center scale-[1.02]"
             />
@@ -411,7 +411,7 @@ export default function PhoenixHero() {
           >
             <img
               src="/cosmic_nebula_bg.jpg"
-              fetchPriority="high"
+              fetchpriority="high"
               alt="Cosmic Space Nebula and Stars"
               className="w-full h-full object-cover object-center scale-[1.02]"
             />

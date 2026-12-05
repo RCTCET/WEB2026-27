@@ -70,8 +70,8 @@ export default function PhoenixHero() {
       }
     };
 
-    // 2. Preload all 38 forward-only hover frames with a Promise-based loader
-    const TOTAL_HOVER_FRAMES = 38;
+    // 2. Preload all 120 forward-only hover frames with a Promise-based loader
+    const TOTAL_HOVER_FRAMES = 120;
     const hoverPromises = [];
     const hoverImgs = [];
     for (let i = 0; i < TOTAL_HOVER_FRAMES; i++) {
@@ -96,8 +96,8 @@ export default function PhoenixHero() {
 
       let startTime = null;
       let lastDrawnIndex = -1;
-      // 38 frames at 24fps = 1583.33ms per wing-flap cycle
-      const cycleDuration = (TOTAL_HOVER_FRAMES / 24) * 1000;
+      // 120 frames at 12fps = 10000ms (1x real-time speed)
+      const cycleDuration = (TOTAL_HOVER_FRAMES / 12) * 1000;
 
       const renderIdle = (timestamp) => {
         if (!isScrubbingRef.current) {
@@ -280,16 +280,47 @@ export default function PhoenixHero() {
         0
       );
 
-      // 0% to 30%: Dissolve giant IGNITE typography
+      // 0% to 38%: Phase 1 aligns zigzag & moves IGNITE to center of screen;
+      // Phase 2 expands it out toward the viewer and fades out
+      tl.to(
+        ".ignite-letter",
+        {
+          y: 0,
+          duration: 0.14,
+          stagger: { each: 0.02, from: "center" },
+          ease: "power3.out",
+        },
+        0
+      );
       tl.to(
         wordmarkRef.current,
         {
-          scale: 0.94,
-          opacity: 0,
-          duration: 0.30,
-          ease: "power2.inOut",
+          y: "-35vh",
+          scale: 1.15,
+          duration: 0.18,
+          ease: "power2.out",
         },
         0
+      );
+      tl.to(
+        ".ignite-wordmark-row",
+        {
+          gap: "2.4rem",
+          duration: 0.18,
+          ease: "power2.out",
+        },
+        0
+      );
+      tl.to(
+        wordmarkRef.current,
+        {
+          scale: 2.2,
+          filter: "blur(8px)",
+          opacity: 0,
+          duration: 0.20,
+          ease: "power2.in",
+        },
+        0.18
       );
 
       // 60% to 78%: Canvas cleanly fades out as feather settles center stage
@@ -398,23 +429,40 @@ export default function PhoenixHero() {
             ========================================================================= */}
         <div
           ref={wordmarkRef}
-          className="absolute inset-x-0 bottom-[5.5%] flex items-center justify-center pointer-events-none select-none z-10 text-center"
+          className="absolute inset-x-0 bottom-[10%] flex items-center justify-center pointer-events-auto select-none z-[22] px-4"
         >
           <h1
-            className={`font-bold text-center uppercase font-sans select-none transition-colors duration-500 ${
-              isDark ? "text-white/95" : "text-[#221E1B]/90"
-            }`}
+            aria-label="IGNITE"
+            className="ignite-wordmark-row flex items-center justify-center gap-3 sm:gap-5 font-black uppercase font-sans select-none"
             style={{
-              fontSize: "clamp(2.5rem, 7vw, 6.2rem)",
-              letterSpacing: "0.30em",
-              fontWeight: 700,
-              paddingLeft: "0.30em", // Offsets trailing letter-spacing to center text mathematically
-              textShadow: isDark
-                ? "0 0 35px rgba(249, 115, 22, 0.45), 0 0 75px rgba(234, 88, 12, 0.25)"
-                : "0 2px 18px rgba(0, 0, 0, 0.15)",
+              fontSize: "clamp(2.4rem, 6.5vw, 5.5rem)",
+              fontWeight: 900,
             }}
           >
-            IGNITE
+            {[
+              { char: "I", offset: "-translate-y-2.5 sm:-translate-y-3" },
+              { char: "G", offset: "translate-y-2.5 sm:translate-y-3" },
+              { char: "N", offset: "-translate-y-2.5 sm:-translate-y-3" },
+              { char: "I", offset: "translate-y-2.5 sm:translate-y-3" },
+              { char: "T", offset: "-translate-y-2.5 sm:-translate-y-3" },
+              { char: "E", offset: "translate-y-2.5 sm:translate-y-3" },
+            ].map((item, idx) => (
+              <span
+                key={idx}
+                className={`ignite-letter inline-block leading-none cursor-default transition-colors duration-300 ${item.offset} ${
+                  isDark
+                    ? "text-white hover:text-amber-300"
+                    : "text-[#141210] hover:text-orange-600"
+                } hover:scale-125`}
+                style={{
+                  textShadow: isDark
+                    ? "0 4px 20px rgba(0, 0, 0, 0.85), 0 0 28px rgba(249, 115, 22, 0.35)"
+                    : "0 2px 16px rgba(255, 255, 255, 0.9), 0 4px 10px rgba(0, 0, 0, 0.25)",
+                }}
+              >
+                {item.char}
+              </span>
+            ))}
           </h1>
         </div>
 

@@ -1,59 +1,34 @@
 import { motion } from "framer-motion";
 
 const LimelightIndicator = () => {
-  const lampRatio = 0.55; // Lamp bar is 55% of the active item width
-  const lampLeftPct = ((1 - lampRatio) / 2) * 100;
-  const lampRightPct = (1 - (1 - lampRatio) / 2) * 100;
-
   return (
     <motion.div
       layoutId="limelight"
-      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-      className="absolute -top-1 -inset-x-0 h-[calc(100%+4px)] pointer-events-none z-0"
+      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      className="absolute inset-0 pointer-events-none z-0 rounded-full"
       aria-hidden="true"
     >
-      {/* 1. Floor puddle: Ground spotlight reflection at the base */}
+      {/* Subtle tactile pill surface */}
       <div
-        className="absolute left-1/2 -translate-x-1/2 bottom-[-3px] pointer-events-none rounded-full z-0"
+        className="absolute inset-0 rounded-full border border-orange-500/25 dark:border-orange-400/25"
         style={{
-          width: "65%",
-          height: "14px",
           background:
-            "radial-gradient(ellipse at center, rgb(var(--primary) / 0.35) 0%, rgb(var(--primary) / 0.12) 55%, transparent 100%)",
-          filter: "blur(3px)",
+            "linear-gradient(180deg, rgb(var(--primary) / 0.12) 0%, rgb(var(--primary) / 0.04) 100%)",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.22)",
         }}
       />
 
-      {/* 2. Spotlight cone: Clean downward trapezoid beam */}
-      <div
-        className="absolute left-0 top-[3px] w-full h-[calc(100%-4px)] pointer-events-none z-0"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgb(var(--primary) / 0.45) 0%, rgb(var(--primary) / 0.22) 40%, rgb(var(--primary) / 0.06) 80%, transparent 100%)",
-          clipPath: `polygon(${lampLeftPct}% 0%, ${lampRightPct}% 0%, 100% 100%, 0% 100%)`,
-          filter: "blur(1.5px)",
-        }}
-      />
-
-      {/* 3. Soft ambient glow around the beam */}
-      <div
-        className="absolute -left-[6%] top-0 w-[112%] h-[calc(100%+2px)] pointer-events-none z-0 rounded-b-xl"
-        style={{
-          background:
-            "radial-gradient(ellipse 65% 85% at 50% 0%, rgb(var(--primary) / 0.20) 0%, rgb(var(--primary) / 0.06) 60%, transparent 95%)",
-          filter: "blur(4px)",
-        }}
-      />
-
-      {/* 4. Top horizontal glowing lamp emitter bar */}
-      <div className="flex justify-center w-full relative z-20">
+      {/* Crisp bottom crest bar + centered diamond notch */}
+      <div className="absolute left-1/2 -translate-x-1/2 -bottom-[1px] flex items-center justify-center w-3/4">
         <div
-          className="h-[3.5px] rounded-full bg-primary"
+          className="h-[2px] w-full rounded-full"
           style={{
-            width: `${lampRatio * 100}%`,
-            boxShadow:
-              "0 0 8px rgb(var(--primary)), 0 0 16px rgb(var(--primary) / 0.8), 0 0 24px rgb(var(--primary) / 0.4)",
+            background:
+              "linear-gradient(90deg, transparent 0%, rgb(var(--primary) / 0.85) 35%, #f59e0b 50%, rgb(var(--primary) / 0.85) 65%, transparent 100%)",
           }}
+        />
+        <span
+          className="absolute h-1.5 w-1.5 rotate-45 rounded-[1px] bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.85)]"
         />
       </div>
     </motion.div>

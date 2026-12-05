@@ -21,12 +21,10 @@ const UpcomingEvents = () => {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
         if (raw) {
-          const { data, ts } = JSON.parse(raw);
+          const { data } = JSON.parse(raw);
           setEvents(data);
           setLoading(false);
           hasCached = true;
-          // If still fresh, skip the network call entirely
-          if (Date.now() - ts < CACHE_TTL) return;
         }
       } catch {
         // localStorage unavailable (private browsing etc.) — ignore

@@ -190,9 +190,9 @@ export const Chatbot = () => {
           <div
             className="
               fixed bottom-4 left-1/2 -translate-x-1/2
-              w-[94vw] h-[75vh]
+              w-[94vw] h-[75dvh] max-h-[calc(100dvh-6rem)]
               sm:bottom-24 sm:right-8 sm:left-auto sm:translate-x-0
-              sm:w-[400px] sm:h-[600px]
+              sm:w-[400px] sm:h-[min(600px,calc(100dvh-7.5rem))]
               bg-white/90 dark:bg-black/80
               backdrop-blur-3xl
               border border-white/20 dark:border-white/10

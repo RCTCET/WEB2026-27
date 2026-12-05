@@ -265,9 +265,11 @@ const AdminLogin = () => {
       >
         {/* Header */}
         <div className="text-center mb-7">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 mb-4">
-            <HeaderIcon className="text-primary" size={32} />
-          </div>
+          <img
+            src="/club_assets/rctcet_logo.png"
+            alt="Rotaract Club of TCET"
+            className="w-16 h-16 mx-auto object-contain mb-4 drop-shadow-md"
+          />
           <h1 className="text-3xl font-black text-foreground tracking-tight">
             {headerConfig.title}
           </h1>
@@ -280,12 +282,11 @@ const AdminLogin = () => {
         <div
           role="tablist"
           aria-label="Portal authentication mode"
-          className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white/10 dark:bg-black/30 border border-white/20 dark:border-white/10 mb-5"
+          className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-white/10 dark:bg-black/30 border border-white/20 dark:border-white/10 mb-5"
         >
           {[
             { id: 'login', label: 'Sign In' },
             { id: 'activate', label: 'Activate' },
-            { id: 'change-password', label: 'Password' },
           ].map((tab) => (
             <button
               key={tab.id}

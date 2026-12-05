@@ -105,9 +105,11 @@ const MemberPortal = () => {
       <header className="sticky top-0 z-30 border-b border-foreground/10 dark:border-white/10 bg-background/90 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center shrink-0">
-              <Sparkles size={18} className="text-primary" />
-            </div>
+            <img
+              src="/club_assets/rctcet_logo.png"
+              alt="RCTCET"
+              className="w-9 h-9 object-contain shrink-0 drop-shadow-sm"
+            />
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-widest text-primary">
                 RCTCET · Member Portal

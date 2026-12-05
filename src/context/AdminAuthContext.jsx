@@ -76,7 +76,35 @@ export const AdminAuthProvider = ({ children }) => {
           setAdmin(null);
         }
       } else {
-        setAdmin(null);
+        const recoveryToken = sessionStorage.getItem('technical_recovery_token');
+        if (recoveryToken) {
+          try {
+            const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/admin/me`, {
+              headers: { Authorization: `Bearer ${recoveryToken}` },
+            });
+            if (res.ok) {
+              const data = await res.json();
+              setAdmin({
+                uid: data.user.uid,
+                email: data.user.email || '',
+                name: data.user.name || 'Technical Recovery',
+                position: data.user.position || 'GBM',
+                roles: Array.isArray(data.user.roles) ? data.user.roles : ['TECHNICAL_CUSTODIAN'],
+                assignedAvenues: [],
+                memberId: null,
+                membershipStatus: 'NONE',
+                permissions: Array.isArray(data.user.permissions) ? data.user.permissions : [],
+              });
+            } else {
+              sessionStorage.removeItem('technical_recovery_token');
+              setAdmin(null);
+            }
+          } catch {
+            setAdmin(null);
+          }
+        } else {
+          setAdmin(null);
+        }
       }
       setLoading(false);
     });
@@ -99,6 +127,7 @@ export const AdminAuthProvider = ({ children }) => {
   };
 
   const logout = async () => {
+    sessionStorage.removeItem('technical_recovery_token');
     await signOut(auth);
     setAdmin(null);
   };
@@ -107,7 +136,7 @@ export const AdminAuthProvider = ({ children }) => {
     if (auth.currentUser) {
       return await auth.currentUser.getIdToken();
     }
-    return null;
+    return sessionStorage.getItem('technical_recovery_token') || null;
   }, []);
 
   const hasPermission = useCallback(

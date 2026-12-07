@@ -98,8 +98,8 @@ export default function PhoenixHero() {
 
       let startTime = null;
       let lastDrawnIndex = -1;
-      // 120 frames at 12fps = 10000ms (1x real-time speed)
-      const cycleDuration = (TOTAL_HOVER_FRAMES / 12) * 1000;
+      // Always 10000ms (1x real-time speed) on both mobile (60 frames) and desktop (120 frames)
+      const cycleDuration = 10000;
 
       const renderIdle = (timestamp) => {
         if (!isScrubbingRef.current) {

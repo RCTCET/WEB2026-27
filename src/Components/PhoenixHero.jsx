@@ -529,10 +529,10 @@ export default function PhoenixHero() {
             - Right Floating Card: PEAK OR NOTHING - KALSUBAI • Public Relations
             - Bottom Scroll Indicator
             ========================================================================= */}
-        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-20 sm:pt-0 sm:items-center justify-between px-5 sm:px-10 md:px-14">
-          {/* Left Hero Editorial Column */}
-          <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto">
-            <div className="flex items-center gap-2 mb-3">
+        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-20 sm:pt-0 sm:items-center justify-center sm:justify-between px-5 sm:px-10 md:px-14">
+          {/* Left Hero Editorial Column (centered on mobile, left-aligned on desktop) */}
+          <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-2 mb-2.5 sm:mb-3">
               <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse" />
               <span
                 className={`font-mono text-[10px] tracking-[0.25em] uppercase font-bold ${
@@ -566,7 +566,7 @@ export default function PhoenixHero() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
               <Link
                 to="/about"
                 className="inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white font-mono text-[10px] sm:text-[11px] tracking-widest uppercase font-bold shadow-[0_0_20px_rgba(249,115,22,0.45)] hover:shadow-[0_0_35px_rgba(249,115,22,0.7)] hover:scale-105 transition-all"

@@ -478,7 +478,7 @@ export default function PhoenixHero() {
             ========================================================================= */}
         <div
           ref={videoWrapperRef}
-          className="absolute inset-0 z-20 w-full h-full pointer-events-none flex items-center justify-center"
+          className="absolute inset-0 z-20 w-full h-full pointer-events-none flex items-center justify-center translate-y-14 sm:translate-y-0"
         >
           <canvas
             ref={canvasRef}
@@ -529,7 +529,7 @@ export default function PhoenixHero() {
             - Right Floating Card: PEAK OR NOTHING - KALSUBAI • Public Relations
             - Bottom Scroll Indicator
             ========================================================================= */}
-        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-24 sm:pt-0 sm:items-center justify-between px-5 sm:px-10 md:px-14">
+        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-20 sm:pt-0 sm:items-center justify-between px-5 sm:px-10 md:px-14">
           {/* Left Hero Editorial Column */}
           <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto">
             <div className="flex items-center gap-2 mb-3">
@@ -544,7 +544,7 @@ export default function PhoenixHero() {
             </div>
 
             <h2
-              className={`text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight leading-[1.05] mb-4 font-sans drop-shadow-sm ${
+              className={`text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight leading-[1.05] mb-2.5 sm:mb-4 font-sans drop-shadow-sm ${
                 isDark ? "text-white" : "text-[#181513]"
               }`}
             >
@@ -554,7 +554,7 @@ export default function PhoenixHero() {
 
             {/* Subtitle with soft backdrop blur scrim in Light Mode so text stays 100% legible over clouds */}
             <div
-              className={`rounded-2xl p-3.5 mb-6 max-w-sm transition-colors ${
+              className={`rounded-2xl p-2.5 sm:p-3.5 mb-3.5 sm:mb-6 max-w-sm transition-colors ${
                 !isDark
                   ? "bg-white/70 backdrop-blur-md shadow-sm border border-white/50 text-[#2D2825]"
                   : "bg-black/35 backdrop-blur-sm text-neutral-200 border border-white/10"
@@ -566,17 +566,17 @@ export default function PhoenixHero() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               <Link
                 to="/about"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white font-mono text-[11px] tracking-widest uppercase font-bold shadow-[0_0_20px_rgba(249,115,22,0.45)] hover:shadow-[0_0_35px_rgba(249,115,22,0.7)] hover:scale-105 transition-all"
+                className="inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap px-4 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white font-mono text-[10px] sm:text-[11px] tracking-widest uppercase font-bold shadow-[0_0_20px_rgba(249,115,22,0.45)] hover:shadow-[0_0_35px_rgba(249,115,22,0.7)] hover:scale-105 transition-all"
               >
                 <span>DISCOVER ABOUT US</span>
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </Link>
               <Link
                 to="/events"
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full border text-[11px] font-mono tracking-widest uppercase font-bold transition-all hover:scale-105 ${
+                className={`inline-flex items-center gap-2 whitespace-nowrap px-4 sm:px-5 py-2 sm:py-2.5 rounded-full border text-[10px] sm:text-[11px] font-mono tracking-widest uppercase font-bold transition-all hover:scale-105 ${
                   !isDark
                     ? "border-neutral-300 bg-white/80 backdrop-blur-md text-neutral-800 hover:bg-white hover:border-neutral-400"
                     : "border-orange-500/30 bg-black/40 backdrop-blur-md text-white hover:bg-black/60 hover:border-orange-500/60"

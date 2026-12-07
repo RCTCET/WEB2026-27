@@ -77,7 +77,8 @@ export default function PhoenixHero() {
       for (let i = 1; i < 64; i++) loadOrder.push(i);
 
       let batchIdx = 0;
-      const BATCH_SIZE = 6;
+      const BATCH_SIZE = supportsWebmAlpha ? 12 : 6;
+      const batchDelay = supportsWebmAlpha ? 20 : 80;
       const loadNextBatch = () => {
         if (isCancelled || batchIdx >= loadOrder.length) return;
         const slice = loadOrder.slice(batchIdx, batchIdx + BATCH_SIZE);
@@ -88,11 +89,11 @@ export default function PhoenixHero() {
           flightImgs[num - 1] = img;
         });
         if (batchIdx < loadOrder.length) {
-          flightTimer = setTimeout(loadNextBatch, 80);
+          flightTimer = setTimeout(loadNextBatch, batchDelay);
         }
       };
 
-      flightTimer = setTimeout(loadNextBatch, 1200);
+      flightTimer = setTimeout(loadNextBatch, supportsWebmAlpha ? 150 : 1200);
     };
 
     if (supportsWebmAlpha) {

@@ -433,7 +433,7 @@ export default function PhoenixHero() {
             ========================================================================= */}
         <div
           ref={wordmarkRef}
-          className="absolute inset-x-0 bottom-[14%] sm:bottom-[10%] flex items-center justify-center pointer-events-auto select-none z-[22] px-4"
+          className="absolute inset-x-0 bottom-[16%] sm:bottom-[10%] flex items-center justify-center pointer-events-auto select-none z-[22] px-4"
         >
           <h1
             aria-label="IGNITE"

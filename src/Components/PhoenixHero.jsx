@@ -467,7 +467,7 @@ export default function PhoenixHero() {
             ========================================================================= */}
         <div
           ref={videoWrapperRef}
-          className="absolute inset-0 z-20 w-full h-full pointer-events-none flex items-center justify-center translate-y-14 sm:translate-y-0"
+          className="absolute inset-0 z-20 w-full h-full pointer-events-none flex items-center justify-center translate-y-12 sm:translate-y-0"
         >
           {supportsWebmAlpha && (
             <video
@@ -477,7 +477,7 @@ export default function PhoenixHero() {
               loop
               muted
               playsInline
-              className="w-[88vw] max-w-[1240px] h-auto object-contain pointer-events-none bg-transparent"
+              className="w-[115vw] sm:w-[88vw] max-w-[1240px] h-auto object-contain pointer-events-none bg-transparent"
             />
           )}
           <canvas
@@ -485,7 +485,7 @@ export default function PhoenixHero() {
             width={1920}
             height={1080}
             style={{ display: supportsWebmAlpha ? "none" : "block" }}
-            className="w-[88vw] max-w-[1240px] h-auto object-contain pointer-events-none bg-transparent"
+            className="w-[115vw] sm:w-[88vw] max-w-[1240px] h-auto object-contain pointer-events-none bg-transparent"
           />
         </div>
 
@@ -530,7 +530,7 @@ export default function PhoenixHero() {
             - Right Floating Card: PEAK OR NOTHING - KALSUBAI • Public Relations
             - Bottom Scroll Indicator
             ========================================================================= */}
-        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-20 sm:pt-0 sm:items-center justify-center sm:justify-between px-5 sm:px-10 md:px-14">
+        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-16 sm:pt-0 sm:items-center justify-center sm:justify-between px-5 sm:px-10 md:px-14">
           {/* Left Hero Editorial Column (centered on mobile, left-aligned on desktop) */}
           <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-2 mb-2.5 sm:mb-3">

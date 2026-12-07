@@ -130,6 +130,7 @@ export const Chatbot = () => {
           {showHint && (
             <div
               className="
+                hidden sm:block
                 fixed bottom-28 right-6 z-[10000]
                 max-w-[260px]
                 bg-white/90 dark:bg-black/80 backdrop-blur-md
@@ -157,8 +158,8 @@ export const Chatbot = () => {
               setShowHint(false);
             }}
             className="
-              fixed bottom-6 right-6 z-[10000]
-              w-16 h-16 rounded-full
+              fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[10000]
+              w-12 h-12 sm:w-16 sm:h-16 rounded-full
               bg-card
               shadow-[0_10px_30px_rgba(110,159,159,0.4)]
               border-2 border-primary/50

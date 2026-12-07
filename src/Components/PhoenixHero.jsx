@@ -70,11 +70,13 @@ export default function PhoenixHero() {
       }
     };
 
-    // 2. Preload all 120 forward-only hover frames with a Promise-based loader
-    const TOTAL_HOVER_FRAMES = 120;
+    // 2. Preload forward-only hover frames (every 2nd frame on mobile for 2x faster load)
+    const isMobileViewport = window.innerWidth < 768;
+    const step = isMobileViewport ? 2 : 1;
+    const TOTAL_HOVER_FRAMES = isMobileViewport ? 60 : 120;
     const hoverPromises = [];
     const hoverImgs = [];
-    for (let i = 0; i < TOTAL_HOVER_FRAMES; i++) {
+    for (let i = 0; i < 120; i += step) {
       const p = new Promise((resolve) => {
         const img = new Image();
         img.src = `/phoenix_hover/frame_${String(i).padStart(4, "0")}.webp`;
@@ -431,7 +433,7 @@ export default function PhoenixHero() {
             ========================================================================= */}
         <div
           ref={wordmarkRef}
-          className="absolute inset-x-0 bottom-[10%] flex items-center justify-center pointer-events-auto select-none z-[22] px-4"
+          className="absolute inset-x-0 bottom-[14%] sm:bottom-[10%] flex items-center justify-center pointer-events-auto select-none z-[22] px-4"
         >
           <h1
             aria-label="IGNITE"
@@ -527,7 +529,7 @@ export default function PhoenixHero() {
             - Right Floating Card: PEAK OR NOTHING - KALSUBAI • Public Relations
             - Bottom Scroll Indicator
             ========================================================================= */}
-        <div className="absolute inset-0 z-30 pointer-events-none flex items-center justify-between px-6 sm:px-10 md:px-14">
+        <div className="absolute inset-0 z-30 pointer-events-none flex items-start pt-24 sm:pt-0 sm:items-center justify-between px-5 sm:px-10 md:px-14">
           {/* Left Hero Editorial Column */}
           <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto">
             <div className="flex items-center gap-2 mb-3">

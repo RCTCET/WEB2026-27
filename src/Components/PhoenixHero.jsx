@@ -586,6 +586,23 @@ export default function PhoenixHero() {
                 <span>ALL EVENTS</span>
               </Link>
             </div>
+
+            {liveEvents.length > 0 && (
+              <Link
+                to="/events"
+                className={`mt-2.5 inline-flex lg:hidden items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-medium backdrop-blur-md transition-colors ${
+                  !isDark
+                    ? "bg-white/75 border-white/60 text-[#181513]"
+                    : "bg-black/45 border-orange-500/30 text-neutral-100"
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 text-[#F97316] shrink-0" />
+                <span className="truncate max-w-[200px]">
+                  {liveEvents[0].eventName || liveEvents[0].title}
+                </span>
+                <span className="text-[#F97316] font-mono text-[10px] uppercase shrink-0">→</span>
+              </Link>
+            )}
           </div>
 
           {/* Right Floating Upcoming Event Card (PEAK OR NOTHING - KALSUBAI) */}

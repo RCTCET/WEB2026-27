@@ -35,6 +35,10 @@ export default function PhoenixHero() {
   const heroSectionRef = useRef(null);
   const videoWrapperRef = useRef(null);
   const canvasRef = useRef(null);
+  const idleVideoRef = useRef(null);
+  const supportsWebmAlpha =
+    typeof navigator === "undefined" ||
+    !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
   const crestRef = useRef(null);
 
   // UI Elements
@@ -60,72 +64,11 @@ export default function PhoenixHero() {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // 1. Immediately display the initial idle frame to eliminate any flash or delay
-    const initialImg = new Image();
-    initialImg.src = "/phoenix_hover/frame_0000.webp";
-    initialImg.onload = () => {
-      if (!isScrubbingRef.current) {
-        ctx.clearRect(0, 0, 1920, 1080);
-        ctx.drawImage(initialImg, 0, 0, 1920, 1080);
-      }
-    };
-
-    // 2. Preload forward-only hover frames (every 2nd frame on mobile for 2x faster load)
-    const isMobileViewport = window.innerWidth < 768;
-    const step = isMobileViewport ? 2 : 1;
-    const TOTAL_HOVER_FRAMES = isMobileViewport ? 60 : 120;
-    const hoverPromises = [];
-    const hoverImgs = [];
-    for (let i = 0; i < 120; i += step) {
-      const p = new Promise((resolve) => {
-        const img = new Image();
-        img.src = `/phoenix_hover/frame_${String(i).padStart(4, "0")}.webp`;
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(img);
-        hoverImgs.push(img);
-      });
-      hoverPromises.push(p);
-    }
-    hoverImagesRef.current = hoverImgs;
-
     let animId;
     let isCancelled = false;
     let flightTimer = null;
 
-    // 3. Start the idle loop ONLY AFTER all 38 hover frames are in memory
-    Promise.all(hoverPromises).then(() => {
-      if (isCancelled) return;
-
-      let startTime = null;
-      let lastDrawnIndex = -1;
-      // Always 10000ms (1x real-time speed) on both mobile (60 frames) and desktop (120 frames)
-      const cycleDuration = 10000;
-
-      const renderIdle = (timestamp) => {
-        if (!isScrubbingRef.current) {
-          if (startTime === null) startTime = timestamp;
-          const elapsed = timestamp - startTime;
-          const hoverIndex = Math.floor((elapsed % cycleDuration) / (cycleDuration / TOTAL_HOVER_FRAMES));
-          hoverIndexRef.current = hoverIndex;
-
-          if (hoverIndex !== lastDrawnIndex) {
-            lastDrawnIndex = hoverIndex;
-            const curImg = hoverImgs[hoverIndex];
-            if (curImg && curImg.complete && curImg.naturalWidth > 0) {
-              ctx.clearRect(0, 0, 1920, 1080);
-              ctx.drawImage(curImg, 0, 0, 1920, 1080);
-            }
-          }
-        } else {
-          startTime = null;
-          lastDrawnIndex = -1;
-        }
-        animId = requestAnimationFrame(renderIdle);
-      };
-
-      animId = requestAnimationFrame(renderIdle);
-
-      // 4. Background-load flight frames smoothly in 6-image batches (avoids network/decoding choke)
+    const startFlightPreload = () => {
       const flightImgs = new Array(188);
       flightImagesRef.current = flightImgs;
 
@@ -149,9 +92,70 @@ export default function PhoenixHero() {
         }
       };
 
-      // Delay background flight frame loading by 1.2s to prioritize instant silky-smooth hover start
       flightTimer = setTimeout(loadNextBatch, 1200);
-    });
+    };
+
+    if (supportsWebmAlpha) {
+      startFlightPreload();
+    } else {
+      const initialImg = new Image();
+      initialImg.src = "/phoenix_hover/frame_0000.webp";
+      initialImg.onload = () => {
+        if (!isScrubbingRef.current) {
+          ctx.clearRect(0, 0, 1920, 1080);
+          ctx.drawImage(initialImg, 0, 0, 1920, 1080);
+        }
+      };
+
+      const isMobileViewport = window.innerWidth < 768;
+      const step = isMobileViewport ? 2 : 1;
+      const TOTAL_HOVER_FRAMES = isMobileViewport ? 60 : 120;
+      const hoverPromises = [];
+      const hoverImgs = [];
+      for (let i = 0; i < 120; i += step) {
+        const p = new Promise((resolve) => {
+          const img = new Image();
+          img.src = `/phoenix_hover/frame_${String(i).padStart(4, "0")}.webp`;
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(img);
+          hoverImgs.push(img);
+        });
+        hoverPromises.push(p);
+      }
+      hoverImagesRef.current = hoverImgs;
+
+      Promise.all(hoverPromises).then(() => {
+        if (isCancelled) return;
+        let startTime = null;
+        let lastDrawnIndex = -1;
+        const cycleDuration = 10000;
+
+        const renderIdle = (timestamp) => {
+          if (!isScrubbingRef.current) {
+            if (startTime === null) startTime = timestamp;
+            const elapsed = timestamp - startTime;
+            const hoverIndex = Math.floor((elapsed % cycleDuration) / (cycleDuration / TOTAL_HOVER_FRAMES));
+            hoverIndexRef.current = hoverIndex;
+
+            if (hoverIndex !== lastDrawnIndex) {
+              lastDrawnIndex = hoverIndex;
+              const curImg = hoverImgs[hoverIndex];
+              if (curImg && curImg.complete && curImg.naturalWidth > 0) {
+                ctx.clearRect(0, 0, 1920, 1080);
+                ctx.drawImage(curImg, 0, 0, 1920, 1080);
+              }
+            }
+          } else {
+            startTime = null;
+            lastDrawnIndex = -1;
+          }
+          animId = requestAnimationFrame(renderIdle);
+        };
+
+        animId = requestAnimationFrame(renderIdle);
+        startFlightPreload();
+      });
+    }
 
     return () => {
       isCancelled = true;
@@ -256,10 +260,16 @@ export default function PhoenixHero() {
           const prog = tl.progress();
           if (prog > 0.002) {
             isScrubbingRef.current = true;
+            if (idleVideoRef.current) idleVideoRef.current.style.display = "none";
+            if (canvasRef.current) canvasRef.current.style.display = "block";
             drawFlightFrame(scrubObj.frame);
           } else {
             isScrubbingRef.current = false;
             lastDrawnFrame = -1;
+            if (supportsWebmAlpha && idleVideoRef.current && canvasRef.current) {
+              idleVideoRef.current.style.display = "block";
+              canvasRef.current.style.display = "none";
+            }
           }
         },
       });
@@ -480,10 +490,22 @@ export default function PhoenixHero() {
           ref={videoWrapperRef}
           className="absolute inset-0 z-20 w-full h-full pointer-events-none flex items-center justify-center translate-y-14 sm:translate-y-0"
         >
+          {supportsWebmAlpha && (
+            <video
+              ref={idleVideoRef}
+              src="https://res.cloudinary.com/dtc2xaeaf/video/upload/v1796644249/rv1_transparent_2k_uexzau.webm"
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="w-[88vw] max-w-[1240px] h-auto object-contain pointer-events-none bg-transparent"
+            />
+          )}
           <canvas
             ref={canvasRef}
             width={1920}
             height={1080}
+            style={{ display: supportsWebmAlpha ? "none" : "block" }}
             className="w-[88vw] max-w-[1240px] h-auto object-contain pointer-events-none bg-transparent"
           />
         </div>

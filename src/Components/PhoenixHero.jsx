@@ -7,28 +7,6 @@ import ThemeContext from "../context/themeContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Fallback events matching the reference design
-const FALLBACK_EVENTS = [
-  {
-    eventId: "kalsubai-trek",
-    eventName: "PEAK OR NOTHING - KALSUBAI",
-    avenue: "PUBLIC RELATIONS",
-    eventImage: "/club_assets/endeavor_2.jpg",
-    description: "Annual adventure trek to Maharashtra's highest peak.",
-    memberPrice: "1149",
-    nonMemberPrice: "1249",
-  },
-  {
-    eventId: "pawsome-sunday",
-    eventName: "PAWSOME SUNDAY",
-    avenue: "COMMUNITY SERVICE",
-    eventImage: "/club_assets/endeavor_1.jpg",
-    description: "Animal care & adoption drive.",
-    memberPrice: "Free",
-    nonMemberPrice: "Free",
-  },
-];
-
 export default function PhoenixHero() {
   const { theme } = useContext(ThemeContext);
   const containerRef = useRef(null);

@@ -42,10 +42,13 @@ import ScrollToTop from './Components/ScrollToTop';
 
 function App() {
   useEffect(() => {
-    // Coldstart the backend
-    fetch(`${import.meta.env.VITE_API_BASE_URL}/activate`)
-      .then(() => console.log('Backend wake-up initiated'))
-      .catch(err => console.error('Failed to wake up backend:', err));
+    // Coldstart RotoBot if configured (RctcetBackend is woken by /api/events below)
+    const chatbotUrl = import.meta.env.VITE_CHATBOT_API_URL;
+    if (chatbotUrl) {
+      fetch(`${chatbotUrl}/activate`)
+        .then(() => console.log('RotoBot wake-up initiated'))
+        .catch(() => {});
+    }
 
     // Global Prefetch for Events — populates cache before user navigates to /events
     const backendUrl = import.meta.env.VITE_API_BASE_URL;

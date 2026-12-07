@@ -48,7 +48,7 @@ export default function PhoenixHero() {
   const scrollIndicatorRef = useRef(null);
 
   // Dynamic Upcoming Events State
-  const [liveEvents, setLiveEvents] = useState(FALLBACK_EVENTS);
+  const [liveEvents, setLiveEvents] = useState([]);
   const isScrubbingRef = useRef(false);
   const hoverImagesRef = useRef([]);
   const flightImagesRef = useRef([]);
@@ -185,7 +185,7 @@ export default function PhoenixHero() {
         try {
           const res = await fetch(`${backendUrl}/api/events`);
           const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
+          if (Array.isArray(data)) {
             setLiveEvents(data.slice(0, 2));
           }
         } catch (err) {
@@ -407,7 +407,7 @@ export default function PhoenixHero() {
             }`}
           >
             <img
-              src="/sky_clouds_bg.jpg"
+              src="https://res.cloudinary.com/dtc2xaeaf/image/upload/f_auto,q_auto/v1796645437/sky_clouds_bg_prxwul.jpg"
               fetchpriority="high"
               alt="Daytime Blue Sky and Sunlit Clouds"
               className="w-full h-full object-cover object-center scale-[1.02]"
@@ -423,7 +423,7 @@ export default function PhoenixHero() {
             }`}
           >
             <img
-              src="/cosmic_nebula_bg.jpg"
+              src="https://res.cloudinary.com/dtc2xaeaf/image/upload/f_auto,q_auto/v1796645437/cosmic_nebula_bg_owy3dw.jpg"
               fetchpriority="high"
               alt="Cosmic Space Nebula and Stars"
               className="w-full h-full object-cover object-center scale-[1.02]"

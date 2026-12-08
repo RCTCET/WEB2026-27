@@ -21,27 +21,52 @@ const POSITIONS = [
   'CORE',
 ];
 
-const GRANTABLE_PERMISSIONS = [
-  { key: 'attendance:read', label: 'Attendance View' },
-  { key: 'attendance:write', label: 'Attendance Edit' },
-  { key: 'events:manage', label: 'Manage Events' },
-  { key: 'system:diagnostics:read', label: 'System Diagnostics' },
-  { key: 'cache:manage', label: 'Cache Manage' },
-  { key: 'contact:read', label: 'Contact Messages' },
-  { key: 'hrd:read', label: 'HRD Read' },
-  { key: 'saa:fines:read', label: 'SAA Fines View' },
-  { key: 'saa:fines:write', label: 'SAA Fines Edit' },
-  { key: 'finance:read', label: 'Finance View' },
-  { key: 'finance:write', label: 'Finance Edit' },
-  { key: 'poa:read', label: 'POA View' },
-  { key: 'poa:write', label: 'POA Create' },
-  { key: 'reports:read', label: 'Reports View' },
-  { key: 'reports:write', label: 'Reports Submit' },
-  { key: 'calendar:core:read', label: 'Core Cal View' },
-  { key: 'calendar:core:write', label: 'Core Cal Edit' },
-  { key: 'calendar:bod:read', label: 'BOD Cal View' },
-  { key: 'calendar:bod:write', label: 'BOD Cal Edit' },
-  { key: 'certificates:approve', label: 'Approve Certs' },
+const PERMISSION_GROUPS = [
+  {
+    title: 'Events & Attendance',
+    items: [
+      { key: 'events:manage', label: 'Manage Events' },
+      { key: 'attendance:read', label: 'Attendance View' },
+      { key: 'attendance:write', label: 'Attendance Edit' },
+      { key: 'hrd:read', label: 'HRD Read' },
+      { key: 'certificates:approve', label: 'Approve Certs' },
+    ],
+  },
+  {
+    title: 'BOD Hub (POA & Reports)',
+    items: [
+      { key: 'poa:read', label: 'POA View' },
+      { key: 'poa:write', label: 'POA Create' },
+      { key: 'reports:read', label: 'Reports View' },
+      { key: 'reports:write', label: 'Reports Submit' },
+    ],
+  },
+  {
+    title: 'Calendars',
+    items: [
+      { key: 'calendar:core:read', label: 'Core Cal View' },
+      { key: 'calendar:core:write', label: 'Core Cal Edit' },
+      { key: 'calendar:bod:read', label: 'BOD Cal View' },
+      { key: 'calendar:bod:write', label: 'BOD Cal Edit' },
+    ],
+  },
+  {
+    title: 'Finance & SAA',
+    items: [
+      { key: 'finance:read', label: 'Finance View' },
+      { key: 'finance:write', label: 'Finance Edit' },
+      { key: 'saa:fines:read', label: 'SAA Fines View' },
+      { key: 'saa:fines:write', label: 'SAA Fines Edit' },
+    ],
+  },
+  {
+    title: 'System & Tech',
+    items: [
+      { key: 'system:diagnostics:read', label: 'System Diagnostics' },
+      { key: 'cache:manage', label: 'Cache Manage' },
+      { key: 'contact:read', label: 'Contact Messages' },
+    ],
+  },
 ];
 
 const RoleManager = () => {
@@ -285,31 +310,38 @@ const RoleManager = () => {
             </form>
 
             {selectedUserObj && (
-              <div className="mt-5 pt-4 border-t border-foreground/10 dark:border-white/10">
-                <p className="text-xs font-medium text-muted mb-2.5">
-                  Permission Toggles ({selectedUserObj.name})
+              <div className="mt-5 pt-4 border-t border-foreground/10 dark:border-white/10 space-y-3.5">
+                <p className="text-xs font-semibold text-foreground">
+                  Permissions ({selectedUserObj.name})
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {GRANTABLE_PERMISSIONS.map(({ key, label }) => {
-                    const active = (selectedUserObj.effectivePermissions || selectedUserObj.extraPermissions || []).includes(key);
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        disabled={assigning}
-                        onClick={() => handleTogglePermission(key)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
-                          active
-                            ? 'bg-primary/15 text-primary border-primary/40'
-                            : 'bg-background text-muted border-foreground/15 hover:border-foreground/30'
-                        }`}
-                      >
-                        {active ? '✓ ' : '+ '}
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {PERMISSION_GROUPS.map((group) => (
+                  <div key={group.title}>
+                    <p className="text-[10px] uppercase tracking-wider font-semibold text-muted mb-1.5">
+                      {group.title}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.items.map(({ key, label }) => {
+                        const active = (selectedUserObj.effectivePermissions || selectedUserObj.extraPermissions || []).includes(key);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={assigning}
+                            onClick={() => handleTogglePermission(key)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                              active
+                                ? 'bg-primary/15 text-primary border-primary/40'
+                                : 'bg-background text-muted border-foreground/15 hover:border-foreground/30'
+                            }`}
+                          >
+                            {active ? '✓ ' : '+ '}
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

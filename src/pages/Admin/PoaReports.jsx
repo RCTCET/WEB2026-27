@@ -6,14 +6,20 @@ import AdminShell from '../../Components/Admin/AdminShell';
 
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const AVENUES = [
-  'Community Service',
+  'Sports',
+  'Shiksha',
   'Club Service',
+  'Community Service',
+  'Public Relations',
+  'Digital Communication',
+  'Social media relations',
+  'Entrepreneurship Development',
+  'Editorial Service',
+  'Partners in Service',
   'Professional Development',
   'International Service',
-  'Public Relations',
-  'Editorial',
-  'Sports',
-  'HRD',
+  'Marketing',
+  'Club Ambassador',
 ];
 
 const PoaReports = () => {

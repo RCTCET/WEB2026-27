@@ -14,6 +14,7 @@ const POSITIONS = [
   'SAA',
   'CPF',
   'VICE_PRESIDENT',
+  'TECH_LEAD',
   'CP_HRD',
   'PR_HEAD',
   'AVENUE_DIRECTOR',
@@ -66,6 +67,7 @@ const RoleManager = () => {
     if (selectedPosition === 'SAA') roles.push('SAA');
     if (selectedPosition === 'CPF') roles.push('FINANCE');
     if (selectedPosition === 'SECRETARY') roles.push('SECRETARY');
+    if (selectedPosition === 'TECH_LEAD') roles.push('TECH_LEAD');
 
     try {
       const token = await getToken();

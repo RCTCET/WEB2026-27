@@ -43,7 +43,7 @@ const AdminShell = ({
   const canWriteAttendance = hasPermission('attendance:write');
   const canManageRoles = hasPermission('roles:manage');
   const canViewSaaFine = hasPermission('saa:fines:read');
-  const canViewAttendanceLog = hasPermission('hrd:read');
+  const canViewAttendanceLog = hasPermission('hrd:read') || hasPermission('attendance:read');
   const canViewSystem = hasPermission('system:diagnostics:read') || hasPermission('cache:manage');
   const canViewPoaReports =
     hasPermission('poa:read') ||

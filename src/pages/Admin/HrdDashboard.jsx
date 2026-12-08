@@ -170,7 +170,7 @@ const HrdDashboard = () => {
   const isExec = isMaster || userPosition === 'SECRETARY' || userRoles.includes('SECRETARY');
 
   const showWhatsApp = hasPermission('attendance:write') && (isHrd || isExec);
-  const showEmail = isSaa || isExec;
+  const showEmail = hasPermission('attendance:write') && (isSaa || isExec);
 
   const generateWhatsAppMessage = (name, consecutiveAbsences) =>
     encodeURIComponent(

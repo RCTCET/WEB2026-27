@@ -21,6 +21,18 @@ const POSITIONS = [
   'CORE',
 ];
 
+const GRANTABLE_PERMISSIONS = [
+  { key: 'attendance:read', label: 'Attendance View' },
+  { key: 'attendance:write', label: 'Attendance Edit' },
+  { key: 'events:manage', label: 'Manage Events' },
+  { key: 'system:diagnostics:read', label: 'System Diagnostics' },
+  { key: 'cache:manage', label: 'Cache Manage' },
+  { key: 'contact:read', label: 'Contact Messages' },
+  { key: 'hrd:read', label: 'HRD Read' },
+  { key: 'saa:fines:read', label: 'SAA Fines View' },
+  { key: 'finance:read', label: 'Finance View' },
+];
+
 const RoleManager = () => {
   const { getToken } = useAdminAuth();
   const [users, setUsers] = useState([]);
@@ -31,6 +43,50 @@ const RoleManager = () => {
   const [selectedUser, setSelectedUser] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('GBM');
   const [assigning, setAssigning] = useState(false);
+
+  const selectedUserObj = users.find((u) => u.uid === selectedUser) || null;
+
+  const handleTogglePermission = async (permKey) => {
+    if (!selectedUserObj) return;
+    setAssigning(true);
+    setError(null);
+    setSuccessMsg(null);
+
+    const currentExtra = Array.isArray(selectedUserObj.extraPermissions) ? selectedUserObj.extraPermissions : [];
+    const currentRevoked = Array.isArray(selectedUserObj.revokedPermissions) ? selectedUserObj.revokedPermissions : [];
+    const isCurrentlyExtra = currentExtra.includes(permKey);
+
+    const nextExtra = isCurrentlyExtra
+      ? currentExtra.filter((p) => p !== permKey)
+      : [...currentExtra, permKey];
+    const nextRevoked = isCurrentlyExtra
+      ? [...new Set([...currentRevoked, permKey])]
+      : currentRevoked.filter((p) => p !== permKey);
+
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BACKEND_URL}/api/admin/assign-permissions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          targetUid: selectedUserObj.uid,
+          extraPermissions: nextExtra,
+          revokedPermissions: nextRevoked,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update permissions');
+      setSuccessMsg(`Updated permissions for ${selectedUserObj.name}.`);
+      fetchUsers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAssigning(false);
+    }
+  };
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -197,6 +253,35 @@ const RoleManager = () => {
                 {assigning ? <RefreshCw className="animate-spin w-4 h-4" /> : 'Update Role'}
               </button>
             </form>
+
+            {selectedUserObj && (
+              <div className="mt-5 pt-4 border-t border-foreground/10 dark:border-white/10">
+                <p className="text-xs font-medium text-muted mb-2.5">
+                  Permission Toggles ({selectedUserObj.name})
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {GRANTABLE_PERMISSIONS.map(({ key, label }) => {
+                    const active = (selectedUserObj.extraPermissions || []).includes(key);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        disabled={assigning}
+                        onClick={() => handleTogglePermission(key)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                          active
+                            ? 'bg-primary/15 text-primary border-primary/40'
+                            : 'bg-background text-muted border-foreground/15 hover:border-foreground/30'
+                        }`}
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

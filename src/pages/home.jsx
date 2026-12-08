@@ -17,11 +17,15 @@ const fadeUpVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
 };
 
+import PhoenixHero from "../Components/PhoenixHero";
 
 const Home = () => {
   return (
     <div className="min-h-screen relative">
       <SEO title="Home" description="Welcome to the Rotaract Club of TCET official website." />
+
+      {/* Interactive Phoenix Hero Scrub Experience */}
+      <PhoenixHero />
 
       {/* The Past Home Page (Rotaract Club Showcase with Photo Slideshow) */}
       <div className="relative w-full z-0 min-h-screen">

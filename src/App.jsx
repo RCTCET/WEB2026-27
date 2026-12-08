@@ -120,8 +120,8 @@ function App() {
                 <Route path="/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/admin/roles" element={<ProtectedRoute requiredPermission="roles:manage"><AdminRoleManager /></ProtectedRoute>} />
                 <Route path="/admin/system" element={<ProtectedRoute requiredPermission="system:diagnostics:read"><AdminTechDashboard /></ProtectedRoute>} />
-                <Route path="/admin/poa-reports" element={<ProtectedRoute><AdminPoaReports /></ProtectedRoute>} />
-                <Route path="/admin/calendar" element={<ProtectedRoute><AdminCalendar /></ProtectedRoute>} />
+                <Route path="/admin/poa-reports" element={<ProtectedRoute allowAuthenticated={true}><AdminPoaReports /></ProtectedRoute>} />
+                <Route path="/admin/calendar" element={<ProtectedRoute allowAuthenticated={true}><AdminCalendar /></ProtectedRoute>} />
                 <Route path="/admin/budget" element={<ProtectedRoute requiredPermission="finance:read"><AdminBudget /></ProtectedRoute>} />
                 <Route path="/admin/technical/inside" element={<TechnicalDashboard />} />
 

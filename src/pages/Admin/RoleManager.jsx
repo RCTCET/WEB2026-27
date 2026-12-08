@@ -70,12 +70,15 @@ const RoleManager = () => {
 
     const currentExtra = Array.isArray(selectedUserObj.extraPermissions) ? selectedUserObj.extraPermissions : [];
     const currentRevoked = Array.isArray(selectedUserObj.revokedPermissions) ? selectedUserObj.revokedPermissions : [];
-    const isCurrentlyExtra = currentExtra.includes(permKey);
+    const effective = Array.isArray(selectedUserObj.effectivePermissions)
+      ? selectedUserObj.effectivePermissions
+      : currentExtra;
+    const isCurrentlyActive = effective.includes(permKey);
 
-    const nextExtra = isCurrentlyExtra
+    const nextExtra = isCurrentlyActive
       ? currentExtra.filter((p) => p !== permKey)
-      : [...currentExtra, permKey];
-    const nextRevoked = isCurrentlyExtra
+      : [...new Set([...currentExtra, permKey])];
+    const nextRevoked = isCurrentlyActive
       ? [...new Set([...currentRevoked, permKey])]
       : currentRevoked.filter((p) => p !== permKey);
 
@@ -277,7 +280,7 @@ const RoleManager = () => {
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {GRANTABLE_PERMISSIONS.map(({ key, label }) => {
-                    const active = (selectedUserObj.extraPermissions || []).includes(key);
+                    const active = (selectedUserObj.effectivePermissions || selectedUserObj.extraPermissions || []).includes(key);
                     return (
                       <button
                         key={key}

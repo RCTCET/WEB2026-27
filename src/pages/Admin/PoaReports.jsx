@@ -184,7 +184,7 @@ const PoaReports = () => {
                 {AVENUES.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
               <input type="date" value={repForm.eventDate} onChange={(e) => setRepForm({ ...repForm, eventDate: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
-              <input type="number" placeholder="Attendance Count" value={repForm.attendanceCount} onChange={(e) => setRepForm({ ...repForm, attendanceCount: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
+              <input type="number" min="0" placeholder="Attendance Count" value={repForm.attendanceCount} onChange={(e) => setRepForm({ ...repForm, attendanceCount: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
               <textarea rows={3} placeholder="Event Summary" value={repForm.summary} onChange={(e) => setRepForm({ ...repForm, summary: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
               <textarea rows={2} placeholder="Key Highlights" value={repForm.highlights} onChange={(e) => setRepForm({ ...repForm, highlights: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
               <button type="submit" className="w-full py-2 rounded-lg bg-primary text-white text-xs font-semibold">Submit Report</button>

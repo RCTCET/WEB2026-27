@@ -93,6 +93,7 @@ const TechDashboard = () => {
   };
 
   const handleDismissSync = async (id) => {
+    if (!window.confirm('Dismiss this failed sync record?')) return;
     setBusy(true);
     setActionMsg(null);
     setError(null);
@@ -114,6 +115,7 @@ const TechDashboard = () => {
   };
 
   const handleClearAllSync = async () => {
+    if (!window.confirm('Clear ALL failed sync records?')) return;
     setBusy(true);
     setActionMsg(null);
     setError(null);
@@ -191,7 +193,7 @@ const TechDashboard = () => {
           ) : loading ? (
             <p className="text-xs text-muted">Loading cache stats...</p>
           ) : cacheStats ? (
-            <pre className="text-xs font-mono bg-background border border-foreground/10 dark:border-white/10 rounded-xl p-3 overflow-x-auto text-foreground">
+            <pre className="text-xs font-mono bg-background border border-foreground/10 dark:border-white/10 rounded-xl p-3 overflow-x-auto max-h-80 overflow-y-auto text-foreground">
               {JSON.stringify(cacheStats, null, 2)}
             </pre>
           ) : (

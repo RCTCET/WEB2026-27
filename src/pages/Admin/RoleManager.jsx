@@ -36,6 +36,7 @@ const PERMISSION_GROUPS = [
       { key: 'events:manage', label: 'Manage Events' },
       { key: 'attendance:read', label: 'Attendance View' },
       { key: 'attendance:write', label: 'Attendance Edit' },
+      { key: 'attendance:visibility:manage', label: 'Publish Attendance' },
       { key: 'hrd:read', label: 'HRD Read' },
       { key: 'certificates:approve', label: 'Approve Certs' },
     ],

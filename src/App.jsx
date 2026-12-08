@@ -34,6 +34,7 @@ const HrdDashboard = lazy(() => import('./pages/Admin/HrdDashboard'));
 const AdminCreateEvent = lazy(() => import('./pages/Admin/CreateEvent'));
 const AdminEditEvent = lazy(() => import('./pages/Admin/EditEvent'));
 const AdminRoleManager = lazy(() => import('./pages/Admin/RoleManager'));
+const AdminTechDashboard = lazy(() => import('./pages/Admin/TechDashboard'));
 const TechnicalDashboard = lazy(() => import('./pages/Admin/TechnicalDashboard'));
 const AdminChangePassword = lazy(() => import('./pages/Admin/ChangePassword'));
 const MemberPortal = lazy(() => import('./pages/MemberPortal'));
@@ -115,6 +116,7 @@ function App() {
                 <Route path="/admin/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/admin/roles" element={<ProtectedRoute requiredPermission="roles:manage"><AdminRoleManager /></ProtectedRoute>} />
+                <Route path="/admin/system" element={<ProtectedRoute><AdminTechDashboard /></ProtectedRoute>} />
                 <Route path="/admin/technical/inside" element={<TechnicalDashboard />} />
 
                 {/* ── Public routes (with Layout) ── */}

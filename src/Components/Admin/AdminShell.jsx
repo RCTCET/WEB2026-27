@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   ArrowUpRight,
+  Activity,
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import ThemeToggle from '../themeButton';
@@ -40,6 +41,7 @@ const AdminShell = ({
   const canManageRoles = hasPermission('roles:manage');
   const canViewSaaFine = hasPermission('saa:fines:read');
   const canViewAttendanceLog = hasPermission('hrd:read');
+  const canViewSystem = hasPermission('system:diagnostics:read') || hasPermission('cache:manage');
 
   const navItems = [
     {
@@ -58,6 +60,13 @@ const AdminShell = ({
       icon: Users,
       visible: canWriteAttendance,
       match: (path) => path === '/admin/attendance',
+    },
+    {
+      label: 'System',
+      to: '/admin/system',
+      icon: Activity,
+      visible: canViewSystem,
+      match: (path) => path === '/admin/system',
     },
     {
       label: 'Attendance Log',

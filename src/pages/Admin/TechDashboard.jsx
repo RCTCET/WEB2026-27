@@ -1,0 +1,203 @@
+import { useState, useEffect, useCallback } from 'react';
+import { Activity, RefreshCw, Trash2, AlertTriangle, CheckCircle2, RotateCw } from 'lucide-react';
+import { useAdminAuth } from '../../context/AdminAuthContext';
+import AdminShell from '../../Components/Admin/AdminShell';
+
+const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
+const TechDashboard = () => {
+  const { getToken, hasPermission } = useAdminAuth();
+  const canReadDiagnostics = hasPermission('system:diagnostics:read');
+  const canManageCache = hasPermission('cache:manage');
+
+  const [cacheStats, setCacheStats] = useState(null);
+  const [failures, setFailures] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [actionMsg, setActionMsg] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadData = useCallback(async () => {
+    if (!canReadDiagnostics) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const token = await getToken();
+      const headers = { Authorization: `Bearer ${token}` };
+      const [cacheRes, syncRes] = await Promise.all([
+        fetch(`${BACKEND_URL}/api/admin/cache/stats`, { headers }),
+        fetch(`${BACKEND_URL}/api/admin/sync/failures`, { headers }),
+      ]);
+      if (cacheRes.ok) {
+        setCacheStats(await cacheRes.json());
+      }
+      if (syncRes.ok) {
+        const syncData = await syncRes.json();
+        setFailures(Array.isArray(syncData.failures) ? syncData.failures : []);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to load system diagnostics.');
+    } finally {
+      setLoading(false);
+    }
+  }, [getToken, canReadDiagnostics]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleClearCache = async () => {
+    setBusy(true);
+    setActionMsg(null);
+    setError(null);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BACKEND_URL}/api/admin/cache/clear`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to clear cache.');
+      setActionMsg(data.message || 'Cache cleared.');
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRetrySync = async (id) => {
+    setBusy(true);
+    setActionMsg(null);
+    setError(null);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BACKEND_URL}/api/admin/sync/${id}/retry`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Sync retry failed.');
+      setActionMsg(`Retried sync ${id} successfully.`);
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AdminShell
+      title="System & Cache"
+      subtitle="In-memory cache diagnostics and Google Sheets sync outbox"
+      headerActions={
+        <div className="flex items-center gap-2">
+          {canReadDiagnostics && (
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading || busy}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-foreground/15 dark:border-white/15 text-xs font-medium text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+          )}
+          {canManageCache && (
+            <button
+              type="button"
+              onClick={handleClearCache}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              <Trash2 size={14} />
+              Flush Cache
+            </button>
+          )}
+        </div>
+      }
+    >
+      {error && (
+        <div className="mb-4 p-3 rounded-xl bg-danger/10 border border-danger/25 text-danger text-xs flex items-center gap-2">
+          <AlertTriangle size={15} />
+          <span>{error}</span>
+        </div>
+      )}
+      {actionMsg && (
+        <div className="mb-4 p-3 rounded-xl bg-success/10 border border-success/25 text-success text-xs flex items-center gap-2">
+          <CheckCircle2 size={15} />
+          <span>{actionMsg}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-foreground/10 dark:border-white/10 bg-surface p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Activity size={17} className="text-primary" />
+            <h2 className="text-sm font-bold text-foreground">In-Memory Cache</h2>
+          </div>
+          {!canReadDiagnostics ? (
+            <p className="text-xs text-muted">
+              You do not have <code className="font-mono">system:diagnostics:read</code> permission.
+            </p>
+          ) : loading ? (
+            <p className="text-xs text-muted">Loading cache stats...</p>
+          ) : cacheStats ? (
+            <pre className="text-xs font-mono bg-background border border-foreground/10 dark:border-white/10 rounded-xl p-3 overflow-x-auto text-foreground">
+              {JSON.stringify(cacheStats, null, 2)}
+            </pre>
+          ) : (
+            <p className="text-xs text-muted">No cache stats available.</p>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-foreground/10 dark:border-white/10 bg-surface p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-bold text-foreground">Failed Sync Outbox ({failures.length})</h2>
+          </div>
+          {!canReadDiagnostics ? (
+            <p className="text-xs text-muted">
+              You do not have <code className="font-mono">system:diagnostics:read</code> permission.
+            </p>
+          ) : loading ? (
+            <p className="text-xs text-muted">Loading sync outbox...</p>
+          ) : failures.length === 0 ? (
+            <p className="text-xs text-muted">No failed sync records.</p>
+          ) : (
+            <div className="space-y-2.5 max-h-80 overflow-y-auto">
+              {failures.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-xl border border-foreground/10 dark:border-white/10 bg-background flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">{item.type || item.id}</p>
+                    <p className="text-[11px] text-muted truncate">{item.error || 'Sync failed'}</p>
+                  </div>
+                  {canManageCache && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleRetrySync(item.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/30 text-primary text-[11px] font-semibold hover:bg-primary/10 shrink-0 disabled:opacity-50"
+                    >
+                      <RotateCw size={12} />
+                      Retry
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </AdminShell>
+  );
+};
+
+export default TechDashboard;

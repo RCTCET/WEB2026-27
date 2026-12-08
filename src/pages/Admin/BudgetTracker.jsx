@@ -53,14 +53,14 @@ const BudgetTracker = () => {
         {canWrite && (
           <form onSubmit={handleAdd} className="lg:col-span-4 rounded-2xl border border-foreground/10 bg-surface p-5 space-y-3">
             <h3 className="text-sm font-bold flex items-center gap-1.5"><Plus size={15} /> Log Entry</h3>
-            <input required placeholder="Event Name" value={form.eventName} onChange={(e) => setForm({ ...form, eventName: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
+            <input required maxLength={150} placeholder="Event Name" value={form.eventName} onChange={(e) => setForm({ ...form, eventName: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs">
               <option value="EXPENSE">Expense</option>
               <option value="INCOME">Income</option>
             </select>
             <input required type="number" min="0" placeholder="Amount (₹)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
             <input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
-            <input placeholder="Receipt URL (optional)" value={form.receiptUrl} onChange={(e) => setForm({ ...form, receiptUrl: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
+            <input type="url" placeholder="Receipt URL (optional)" value={form.receiptUrl} onChange={(e) => setForm({ ...form, receiptUrl: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
             <button type="submit" className="w-full py-2 rounded-lg bg-primary text-white text-xs font-semibold">Save Entry</button>
           </form>
         )}

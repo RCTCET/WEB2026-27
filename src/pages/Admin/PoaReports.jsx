@@ -149,7 +149,7 @@ const PoaReports = () => {
           {canWritePoa && (
             <form onSubmit={submitPoa} className="lg:col-span-5 rounded-2xl border border-foreground/10 bg-surface p-5 space-y-3">
               <h3 className="text-sm font-bold flex items-center gap-1.5"><Plus size={15} /> Submit Plan of Action</h3>
-              <input required placeholder="Event Name" value={poaForm.eventName} onChange={(e) => setPoaForm({ ...poaForm, eventName: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
+              <input required maxLength={150} placeholder="Event Name" value={poaForm.eventName} onChange={(e) => setPoaForm({ ...poaForm, eventName: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
               <select value={poaForm.avenue} onChange={(e) => setPoaForm({ ...poaForm, avenue: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs">
                 {AVENUES.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
@@ -179,7 +179,7 @@ const PoaReports = () => {
           {canWriteReports && (
             <form onSubmit={submitReport} className="lg:col-span-5 rounded-2xl border border-foreground/10 bg-surface p-5 space-y-3">
               <h3 className="text-sm font-bold flex items-center gap-1.5"><Plus size={15} /> Submit Event Report</h3>
-              <input required placeholder="Event Name" value={repForm.eventName} onChange={(e) => setRepForm({ ...repForm, eventName: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
+              <input required maxLength={150} placeholder="Event Name" value={repForm.eventName} onChange={(e) => setRepForm({ ...repForm, eventName: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
               <select value={repForm.avenue} onChange={(e) => setRepForm({ ...repForm, avenue: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs">
                 {AVENUES.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>

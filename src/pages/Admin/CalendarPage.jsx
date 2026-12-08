@@ -156,7 +156,7 @@ const CalendarPage = () => {
             <form onSubmit={handleAdd} className="rounded-2xl border border-foreground/10 bg-surface p-5 space-y-3">
               <h3 className="text-sm font-bold flex items-center gap-1.5"><Plus size={15} /> Add to {scope === 'core' ? 'Core' : 'BOD'} Calendar ({selectedDate})</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
+                <input required maxLength={150} placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
                 <input required type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />
               </div>
               <input placeholder="Avenue (optional)" value={form.avenue} onChange={(e) => setForm({ ...form, avenue: e.target.value })} className="w-full bg-background border border-foreground/15 rounded-lg px-3 py-2 text-xs" />

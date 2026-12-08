@@ -115,7 +115,7 @@ function App() {
                 <Route path="/admin/edit-event/:eventId" element={<ProtectedRoute requiredPermission="events:manage"><AdminEditEvent /></ProtectedRoute>} />
                 <Route path="/admin/attendance" element={<ProtectedRoute requiredPermission="attendance:write"><AttendanceAdmin /></ProtectedRoute>} />
                 <Route path="/admin/hrd-dashboard" element={<ProtectedRoute allowAuthenticated={true}><HrdDashboard /></ProtectedRoute>} />
-                <Route path="/admin/attendance-log" element={<ProtectedRoute requiredPermission="hrd:read"><HrdDashboard /></ProtectedRoute>} />
+                <Route path="/admin/attendance-log" element={<ProtectedRoute allowAuthenticated={true}><HrdDashboard /></ProtectedRoute>} />
                 <Route path="/admin/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/admin/roles" element={<ProtectedRoute requiredPermission="roles:manage"><AdminRoleManager /></ProtectedRoute>} />

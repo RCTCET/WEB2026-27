@@ -25,7 +25,8 @@ export default function SaaFineTable() {
   });
 
   const [adding, setAdding] = useState(false);
-  const { getToken } = useAdminAuth();
+  const { getToken, hasPermission } = useAdminAuth();
+  const canWriteFines = hasPermission('saa:fines:write');
 
   const fetchMembers = useCallback(async () => {
     try {
@@ -322,37 +323,43 @@ export default function SaaFineTable() {
                         <td className="px-5 py-3.5 text-right">
                           <div className="inline-flex items-center gap-2 justify-end">
                             {row.status === 'UNPAID' ? (
-                              <button
-                                type="button"
-                                onClick={() => handleMarkPaid(row)}
-                                className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
-                              >
-                                <CheckCircle size={13} /> Mark Paid
-                              </button>
+                              canWriteFines ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkPaid(row)}
+                                  className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                                >
+                                  <CheckCircle size={13} /> Mark Paid
+                                </button>
+                              ) : (
+                                <span className="text-xs font-medium text-muted">Unpaid</span>
+                              )
                             ) : (
                               <span className="text-xs font-medium text-muted">
                                 Settled
                               </span>
                             )}
-                            <button
-                              type="button"
-                              title="Delete Fine"
-                              onClick={async () => {
-                                if (!window.confirm('Delete this fine record?')) return;
-                                try {
-                                  const token = await getToken();
-                                  await axios.delete(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/admin/saafine/${row.id}`, {
-                                    headers: { Authorization: `Bearer ${token}` },
-                                  });
-                                  fetchFines();
-                                } catch (e) {
-                                  console.error(e);
-                                }
-                              }}
-                              className="p-1.5 rounded-lg border border-danger/30 text-danger hover:bg-danger/10 transition-colors"
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                            {canWriteFines && (
+                              <button
+                                type="button"
+                                title="Delete Fine"
+                                onClick={async () => {
+                                  if (!window.confirm('Delete this fine record?')) return;
+                                  try {
+                                    const token = await getToken();
+                                    await axios.delete(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/admin/saafine/${row.id}`, {
+                                      headers: { Authorization: `Bearer ${token}` },
+                                    });
+                                    fetchFines();
+                                  } catch (e) {
+                                    console.error(e);
+                                  }
+                                }}
+                                className="p-1.5 rounded-lg border border-danger/30 text-danger hover:bg-danger/10 transition-colors"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

@@ -50,6 +50,7 @@ const TechDashboard = () => {
   }, [loadData]);
 
   const handleClearCache = async () => {
+    if (!window.confirm('Flush all in-memory backend cache?')) return;
     setBusy(true);
     setActionMsg(null);
     setError(null);

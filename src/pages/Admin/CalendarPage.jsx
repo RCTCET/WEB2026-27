@@ -58,6 +58,7 @@ const CalendarPage = () => {
   };
 
   const handleDelete = async (id) => {
+    if (!window.confirm('Delete this calendar entry?')) return;
     try {
       const token = await getToken();
       const res = await fetch(`${BACKEND_URL}/api/admin/calendar/${id}`, {

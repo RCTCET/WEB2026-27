@@ -91,6 +91,48 @@ const TechDashboard = () => {
     }
   };
 
+  const handleDismissSync = async (id) => {
+    setBusy(true);
+    setActionMsg(null);
+    setError(null);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BACKEND_URL}/api/admin/sync/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to dismiss sync record.');
+      setActionMsg(`Dismissed ${id}.`);
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearAllSync = async () => {
+    setBusy(true);
+    setActionMsg(null);
+    setError(null);
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BACKEND_URL}/api/admin/sync`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to clear sync outbox.');
+      setActionMsg(`Cleared ${data.cleared ?? 0} failed sync record(s).`);
+      loadData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <AdminShell
       title="System & Cache"
@@ -159,6 +201,17 @@ const TechDashboard = () => {
         <div className="rounded-2xl border border-foreground/10 dark:border-white/10 bg-surface p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold text-foreground">Failed Sync Outbox ({failures.length})</h2>
+            {canManageCache && failures.length > 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleClearAllSync}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-danger/30 text-danger text-[11px] font-semibold hover:bg-danger/10 disabled:opacity-50"
+              >
+                <Trash2 size={12} />
+                Clear All
+              </button>
+            )}
           </div>
           {!canReadDiagnostics ? (
             <p className="text-xs text-muted">
@@ -180,15 +233,26 @@ const TechDashboard = () => {
                     <p className="text-[11px] text-muted truncate">{item.error || 'Sync failed'}</p>
                   </div>
                   {canManageCache && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleRetrySync(item.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/30 text-primary text-[11px] font-semibold hover:bg-primary/10 shrink-0 disabled:opacity-50"
-                    >
-                      <RotateCw size={12} />
-                      Retry
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleRetrySync(item.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-primary/30 text-primary text-[11px] font-semibold hover:bg-primary/10 disabled:opacity-50"
+                      >
+                        <RotateCw size={12} />
+                        Retry
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleDismissSync(item.id)}
+                        title="Dismiss"
+                        className="inline-flex items-center p-1.5 rounded-lg border border-danger/30 text-danger hover:bg-danger/10 disabled:opacity-50"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}

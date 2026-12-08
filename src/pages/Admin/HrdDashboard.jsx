@@ -171,6 +171,7 @@ const HrdDashboard = () => {
 
   const showWhatsApp = hasPermission('hrd:read') && (isHrd || isExec);
   const showEmail = isSaa || isExec;
+  const canApproveCerts = hasPermission('certificates:approve');
 
   const generateWhatsAppMessage = (name, consecutiveAbsences) =>
     encodeURIComponent(
@@ -561,6 +562,32 @@ const HrdDashboard = () => {
                                 >
                                   <Mail size={13} /> Email
                                 </a>
+                              )}
+                              {canApproveCerts && member.email && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      const token = await getToken();
+                                      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/admin/certificates/approve`, {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                        body: JSON.stringify({
+                                          eventName: 'Annual Service Certificate',
+                                          memberEmail: member.email,
+                                          memberName: member.fullName,
+                                        }),
+                                      });
+                                      const d = await res.json();
+                                      alert(res.ok ? `Certificate approved for ${member.fullName}` : (d.error || 'Failed'));
+                                    } catch (e) {
+                                      alert(e.message);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 text-xs font-semibold transition-colors"
+                                >
+                                  Approve Cert
+                                </button>
                               )}
                             </div>
                           </td>

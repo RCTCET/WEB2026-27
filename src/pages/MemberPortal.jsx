@@ -41,6 +41,7 @@ const MemberPortal = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('home');
   const [dashboard, setDashboard] = useState(null);
+  const [certificates, setCertificates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -59,6 +60,17 @@ const MemberPortal = () => {
         throw new Error(data.error || 'Failed to load your Member Portal.');
       }
       setDashboard(data);
+      try {
+        const certRes = await fetch(`${BACKEND_URL}/api/member/certificates`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (certRes.ok) {
+          const certData = await certRes.json();
+          setCertificates(Array.isArray(certData.items) ? certData.items : []);
+        }
+      } catch {
+        // non-blocking
+      }
     } catch (err) {
       setError(err.message || 'Unable to load Member Portal.');
     } finally {
@@ -270,6 +282,50 @@ const MemberPortal = () => {
                       : 'Hours hidden until Secretary approval'}
                   </p>
                 </div>
+
+                {certificates.length > 0 && (
+                  <div className="sm:col-span-2 lg:col-span-3 rounded-2xl border border-primary/25 bg-card p-5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-primary mb-3">
+                      Approved Certificates ({certificates.length})
+                    </p>
+                    <div className="space-y-2">
+                      {certificates.map((cert) => (
+                        <div key={cert.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-background border border-foreground/10">
+                          <div>
+                            <p className="text-sm font-bold">{cert.eventName}</p>
+                            <p className="text-xs text-muted">
+                              Awarded to {cert.memberName || member.name}
+                              {attendance.totalHours ? ` • ${attendance.totalHours} hrs` : ''}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const w = window.open('', '_blank', 'width=900,height=650');
+                              if (!w) return;
+                              w.document.write(`
+                                <html><head><title>${cert.eventName}</title></head>
+                                <body style="font-family:Georgia,serif;text-align:center;padding:60px;border:12px double #f97316;margin:24px;">
+                                  <h4 style="letter-spacing:4px;color:#f97316;margin:0;">ROTARACT CLUB OF TCET • RID 3141</h4>
+                                  <h1 style="font-size:38px;margin:24px 0 8px;">CERTIFICATE OF APPRECIATION</h1>
+                                  <p style="font-size:16px;color:#555;">This is proudly presented to</p>
+                                  <h2 style="font-size:32px;margin:16px 0;border-bottom:2px solid #222;display:inline-block;padding:0 24px 6px;">${cert.memberName || member.name}</h2>
+                                  <p style="font-size:18px;margin:18px 0;">for active participation &amp; service in <strong>${cert.eventName}</strong>${attendance.totalHours ? ` (${attendance.totalHours} Service Hours)` : ''}.</p>
+                                  <p style="margin-top:48px;font-size:13px;color:#777;">Approved on ${new Date(cert.approvedAt).toLocaleDateString()}</p>
+                                  <script>window.onload=()=>window.print();</script>
+                                </body></html>
+                              `);
+                              w.document.close();
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold shrink-0"
+                          >
+                            Download PDF
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="rounded-2xl border border-foreground/10 dark:border-white/10 bg-card p-5">
                   <div className="flex items-center justify-between text-muted text-xs font-semibold uppercase tracking-wider mb-2">

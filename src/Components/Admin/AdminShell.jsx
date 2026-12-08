@@ -10,6 +10,9 @@ import {
   LogOut,
   ArrowUpRight,
   Activity,
+  FileText,
+  Calendar,
+  Wallet,
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import ThemeToggle from '../themeButton';
@@ -42,6 +45,17 @@ const AdminShell = ({
   const canViewSaaFine = hasPermission('saa:fines:read');
   const canViewAttendanceLog = hasPermission('hrd:read');
   const canViewSystem = hasPermission('system:diagnostics:read') || hasPermission('cache:manage');
+  const canViewPoaReports =
+    hasPermission('poa:read') ||
+    hasPermission('poa:write') ||
+    hasPermission('reports:read') ||
+    hasPermission('reports:write');
+  const canViewCalendar =
+    hasPermission('calendar:core:read') ||
+    hasPermission('calendar:core:write') ||
+    hasPermission('calendar:bod:read') ||
+    hasPermission('calendar:bod:write');
+  const canViewBudget = hasPermission('finance:read') || hasPermission('finance:write');
 
   const navItems = [
     {
@@ -67,6 +81,27 @@ const AdminShell = ({
       icon: Activity,
       visible: canViewSystem,
       match: (path) => path === '/admin/system',
+    },
+    {
+      label: 'POA & Reports',
+      to: '/admin/poa-reports',
+      icon: FileText,
+      visible: canViewPoaReports,
+      match: (path) => path === '/admin/poa-reports',
+    },
+    {
+      label: 'Calendars',
+      to: '/admin/calendar',
+      icon: Calendar,
+      visible: canViewCalendar,
+      match: (path) => path === '/admin/calendar',
+    },
+    {
+      label: 'Budget',
+      to: '/admin/budget',
+      icon: Wallet,
+      visible: canViewBudget,
+      match: (path) => path === '/admin/budget',
     },
     {
       label: 'Attendance Log',

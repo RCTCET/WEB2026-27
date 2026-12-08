@@ -35,6 +35,9 @@ const AdminCreateEvent = lazy(() => import('./pages/Admin/CreateEvent'));
 const AdminEditEvent = lazy(() => import('./pages/Admin/EditEvent'));
 const AdminRoleManager = lazy(() => import('./pages/Admin/RoleManager'));
 const AdminTechDashboard = lazy(() => import('./pages/Admin/TechDashboard'));
+const AdminPoaReports = lazy(() => import('./pages/Admin/PoaReports'));
+const AdminCalendar = lazy(() => import('./pages/Admin/CalendarPage'));
+const AdminBudget = lazy(() => import('./pages/Admin/BudgetTracker'));
 const TechnicalDashboard = lazy(() => import('./pages/Admin/TechnicalDashboard'));
 const AdminChangePassword = lazy(() => import('./pages/Admin/ChangePassword'));
 const MemberPortal = lazy(() => import('./pages/MemberPortal'));
@@ -117,6 +120,9 @@ function App() {
                 <Route path="/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/admin/roles" element={<ProtectedRoute requiredPermission="roles:manage"><AdminRoleManager /></ProtectedRoute>} />
                 <Route path="/admin/system" element={<ProtectedRoute requiredPermission="system:diagnostics:read"><AdminTechDashboard /></ProtectedRoute>} />
+                <Route path="/admin/poa-reports" element={<ProtectedRoute><AdminPoaReports /></ProtectedRoute>} />
+                <Route path="/admin/calendar" element={<ProtectedRoute><AdminCalendar /></ProtectedRoute>} />
+                <Route path="/admin/budget" element={<ProtectedRoute requiredPermission="finance:read"><AdminBudget /></ProtectedRoute>} />
                 <Route path="/admin/technical/inside" element={<TechnicalDashboard />} />
 
                 {/* ── Public routes (with Layout) ── */}

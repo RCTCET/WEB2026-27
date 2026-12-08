@@ -30,7 +30,18 @@ const GRANTABLE_PERMISSIONS = [
   { key: 'contact:read', label: 'Contact Messages' },
   { key: 'hrd:read', label: 'HRD Read' },
   { key: 'saa:fines:read', label: 'SAA Fines View' },
+  { key: 'saa:fines:write', label: 'SAA Fines Edit' },
   { key: 'finance:read', label: 'Finance View' },
+  { key: 'finance:write', label: 'Finance Edit' },
+  { key: 'poa:read', label: 'POA View' },
+  { key: 'poa:write', label: 'POA Create' },
+  { key: 'reports:read', label: 'Reports View' },
+  { key: 'reports:write', label: 'Reports Submit' },
+  { key: 'calendar:core:read', label: 'Core Cal View' },
+  { key: 'calendar:core:write', label: 'Core Cal Edit' },
+  { key: 'calendar:bod:read', label: 'BOD Cal View' },
+  { key: 'calendar:bod:write', label: 'BOD Cal Edit' },
+  { key: 'certificates:approve', label: 'Approve Certs' },
 ];
 
 const RoleManager = () => {

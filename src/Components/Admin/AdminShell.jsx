@@ -83,18 +83,11 @@ const AdminShell = ({
       match: (path) => path === '/admin/system',
     },
     {
-      label: 'POA & Reports',
+      label: 'BOD Hub',
       to: '/admin/poa-reports',
       icon: FileText,
-      visible: canViewPoaReports,
-      match: (path) => path === '/admin/poa-reports',
-    },
-    {
-      label: 'Calendars',
-      to: '/admin/calendar',
-      icon: Calendar,
-      visible: canViewCalendar,
-      match: (path) => path === '/admin/calendar',
+      visible: canViewPoaReports || canViewCalendar,
+      match: (path) => path === '/admin/poa-reports' || path === '/admin/calendar',
     },
     {
       label: 'Budget',

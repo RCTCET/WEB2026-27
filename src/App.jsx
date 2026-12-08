@@ -116,7 +116,7 @@ function App() {
                 <Route path="/admin/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/saa-fine" element={<ProtectedRoute requiredPermission="saa:fines:read"><SaaFineTable /></ProtectedRoute>} />
                 <Route path="/admin/roles" element={<ProtectedRoute requiredPermission="roles:manage"><AdminRoleManager /></ProtectedRoute>} />
-                <Route path="/admin/system" element={<ProtectedRoute><AdminTechDashboard /></ProtectedRoute>} />
+                <Route path="/admin/system" element={<ProtectedRoute requiredPermission="system:diagnostics:read"><AdminTechDashboard /></ProtectedRoute>} />
                 <Route path="/admin/technical/inside" element={<TechnicalDashboard />} />
 
                 {/* ── Public routes (with Layout) ── */}

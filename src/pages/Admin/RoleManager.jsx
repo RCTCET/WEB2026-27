@@ -16,9 +16,17 @@ const POSITIONS = [
   'VICE_PRESIDENT',
   'TECH_LEAD',
   'CP_HRD',
+  'CPP',
   'PR_HEAD',
   'AVENUE_DIRECTOR',
   'CORE',
+];
+
+const AVENUES = [
+  'Sports', 'Shiksha', 'Club Service', 'Community Service', 'Public Relations',
+  'Digital Communication', 'Social media relations', 'Entrepreneurship Development',
+  'Editorial Service', 'Partners in Service', 'Professional Development',
+  'International Service', 'Marketing', 'Club Ambassador',
 ];
 
 const PERMISSION_GROUPS = [
@@ -135,6 +143,41 @@ const RoleManager = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update permissions');
       setSuccessMsg(`Updated permissions for ${selectedUserObj.name}.`);
+      fetchUsers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleToggleAvenue = async (avenue) => {
+    if (!selectedUserObj) return;
+    setAssigning(true);
+    setError(null);
+    setSuccessMsg(null);
+    const current = Array.isArray(selectedUserObj.assignedAvenues) ? selectedUserObj.assignedAvenues : [];
+    const nextAvenues = current.includes(avenue)
+      ? current.filter((a) => a !== avenue)
+      : [...current, avenue];
+    try {
+      const token = await getToken();
+      const res = await fetch(`${BACKEND_URL}/api/admin/assign-permissions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          targetUid: selectedUserObj.uid,
+          extraPermissions: selectedUserObj.extraPermissions || [],
+          revokedPermissions: selectedUserObj.revokedPermissions || [],
+          assignedAvenues: nextAvenues,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update avenues');
+      setSuccessMsg(`Updated avenues for ${selectedUserObj.name}.`);
       fetchUsers();
     } catch (err) {
       setError(err.message);
@@ -342,6 +385,32 @@ const RoleManager = () => {
                     </div>
                   </div>
                 ))}
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-muted mb-1.5">
+                    Assigned Avenues (BOD Hub)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {AVENUES.map((av) => {
+                      const active = (selectedUserObj.assignedAvenues || []).includes(av);
+                      return (
+                        <button
+                          key={av}
+                          type="button"
+                          disabled={assigning}
+                          onClick={() => handleToggleAvenue(av)}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-medium border transition-colors ${
+                            active
+                              ? 'bg-primary/15 text-primary border-primary/40'
+                              : 'bg-background text-muted border-foreground/15 hover:border-foreground/30'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}
+                          {av}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
           </div>

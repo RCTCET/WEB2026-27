@@ -23,11 +23,16 @@ const AVENUES = [
 ];
 
 const PoaReports = () => {
-  const { getToken, hasPermission } = useAdminAuth();
+  const { admin, getToken, hasPermission } = useAdminAuth();
   const canReadPoa = hasPermission('poa:read');
   const canWritePoa = hasPermission('poa:write');
   const canReadReports = hasPermission('reports:read');
   const canWriteReports = hasPermission('reports:write');
+
+  const allowedAvenues =
+    admin?.position !== 'PRESIDENT' && Array.isArray(admin?.assignedAvenues) && admin.assignedAvenues.length > 0
+      ? AVENUES.filter((a) => admin.assignedAvenues.includes(a))
+      : AVENUES;
 
   const [tab, setTab] = useState(canReadPoa || canWritePoa ? 'poa' : 'reports');
   const [avenueFilter, setAvenueFilter] = useState('ALL');
@@ -129,7 +134,7 @@ const PoaReports = () => {
         <button type="button" onClick={() => setAvenueFilter('ALL')} className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${avenueFilter === 'ALL' ? 'bg-primary/15 text-primary border-primary/40' : 'border-foreground/15 text-muted'}`}>
           All Avenues
         </button>
-        {AVENUES.map((a) => (
+        {allowedAvenues.map((a) => (
           <button key={a} type="button" onClick={() => setAvenueFilter(a)} className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${avenueFilter === a ? 'bg-primary/15 text-primary border-primary/40' : 'border-foreground/15 text-muted'}`}>
             {a}
           </button>
@@ -155,7 +160,7 @@ const PoaReports = () => {
             </form>
           )}
           <div className={`${canWritePoa ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
-            {!canReadPoa ? <p className="text-xs text-muted">No view permission for POAs.</p> : poas.filter((p) => avenueFilter === 'ALL' || p.avenue === avenueFilter).length === 0 ? <p className="text-xs text-muted">No POAs submitted yet.</p> : poas.filter((p) => avenueFilter === 'ALL' || p.avenue === avenueFilter).map((p) => (
+            {!canReadPoa ? <p className="text-xs text-muted">No view permission for POAs.</p> : poas.filter((p) => allowedAvenues.includes(p.avenue) && (avenueFilter === 'ALL' || p.avenue === avenueFilter)).length === 0 ? <p className="text-xs text-muted">No POAs submitted yet.</p> : poas.filter((p) => allowedAvenues.includes(p.avenue) && (avenueFilter === 'ALL' || p.avenue === avenueFilter)).map((p) => (
               <div key={p.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-bold">{p.eventName}</h4>
@@ -186,7 +191,7 @@ const PoaReports = () => {
             </form>
           )}
           <div className={`${canWriteReports ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
-            {!canReadReports ? <p className="text-xs text-muted">No view permission for Reports.</p> : reports.filter((r) => avenueFilter === 'ALL' || r.avenue === avenueFilter).length === 0 ? <p className="text-xs text-muted">No reports submitted yet.</p> : reports.filter((r) => avenueFilter === 'ALL' || r.avenue === avenueFilter).map((r) => (
+            {!canReadReports ? <p className="text-xs text-muted">No view permission for Reports.</p> : reports.filter((r) => allowedAvenues.includes(r.avenue) && (avenueFilter === 'ALL' || r.avenue === avenueFilter)).length === 0 ? <p className="text-xs text-muted">No reports submitted yet.</p> : reports.filter((r) => allowedAvenues.includes(r.avenue) && (avenueFilter === 'ALL' || r.avenue === avenueFilter)).map((r) => (
               <div key={r.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-bold">{r.eventName}</h4>

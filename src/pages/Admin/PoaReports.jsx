@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FileText, ClipboardCheck, Plus, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FileText, ClipboardCheck, Plus, RefreshCw, Calendar } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import AdminShell from '../../Components/Admin/AdminShell';
 
@@ -23,6 +24,7 @@ const PoaReports = () => {
   const canWriteReports = hasPermission('reports:write');
 
   const [tab, setTab] = useState(canReadPoa || canWritePoa ? 'poa' : 'reports');
+  const [avenueFilter, setAvenueFilter] = useState('ALL');
   const [poas, setPoas] = useState([]);
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,6 +114,20 @@ const PoaReports = () => {
             <ClipboardCheck size={14} /> Event Reports
           </button>
         )}
+        <Link to="/admin/calendar" className="px-4 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-muted hover:text-foreground">
+          <Calendar size={14} /> Calendars
+        </Link>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 mb-5">
+        <button type="button" onClick={() => setAvenueFilter('ALL')} className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${avenueFilter === 'ALL' ? 'bg-primary/15 text-primary border-primary/40' : 'border-foreground/15 text-muted'}`}>
+          All Avenues
+        </button>
+        {AVENUES.map((a) => (
+          <button key={a} type="button" onClick={() => setAvenueFilter(a)} className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${avenueFilter === a ? 'bg-primary/15 text-primary border-primary/40' : 'border-foreground/15 text-muted'}`}>
+            {a}
+          </button>
+        ))}
       </div>
 
       {error && <div className="mb-4 p-3 rounded-xl bg-danger/10 border border-danger/25 text-danger text-xs">{error}</div>}
@@ -133,7 +149,7 @@ const PoaReports = () => {
             </form>
           )}
           <div className={`${canWritePoa ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
-            {!canReadPoa ? <p className="text-xs text-muted">No view permission for POAs.</p> : poas.length === 0 ? <p className="text-xs text-muted">No POAs submitted yet.</p> : poas.map((p) => (
+            {!canReadPoa ? <p className="text-xs text-muted">No view permission for POAs.</p> : poas.filter((p) => avenueFilter === 'ALL' || p.avenue === avenueFilter).length === 0 ? <p className="text-xs text-muted">No POAs submitted yet.</p> : poas.filter((p) => avenueFilter === 'ALL' || p.avenue === avenueFilter).map((p) => (
               <div key={p.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-bold">{p.eventName}</h4>
@@ -164,7 +180,7 @@ const PoaReports = () => {
             </form>
           )}
           <div className={`${canWriteReports ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
-            {!canReadReports ? <p className="text-xs text-muted">No view permission for Reports.</p> : reports.length === 0 ? <p className="text-xs text-muted">No reports submitted yet.</p> : reports.map((r) => (
+            {!canReadReports ? <p className="text-xs text-muted">No view permission for Reports.</p> : reports.filter((r) => avenueFilter === 'ALL' || r.avenue === avenueFilter).length === 0 ? <p className="text-xs text-muted">No reports submitted yet.</p> : reports.filter((r) => avenueFilter === 'ALL' || r.avenue === avenueFilter).map((r) => (
               <div key={r.id} className="rounded-xl border border-foreground/10 bg-surface p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-bold">{r.eventName}</h4>

@@ -43,6 +43,22 @@ const RoleManager = () => {
   const [selectedUser, setSelectedUser] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('GBM');
   const [assigning, setAssigning] = useState(false);
+  const [viewFilter, setViewFilter] = useState('office_bearers');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredUsers = users.filter((u) => {
+    const pos = (u.position || 'GBM').toUpperCase();
+    if (viewFilter === 'office_bearers' && (pos === 'GBM' || pos === 'MEMBER')) {
+      return false;
+    }
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      pos.toLowerCase().includes(q)
+    );
+  });
 
   const selectedUserObj = users.find((u) => u.uid === selectedUser) || null;
 
@@ -306,7 +322,40 @@ const RoleManager = () => {
               </div>
             ) : (
               <>
-                <div className="hidden sm:block overflow-x-auto">
+                <div className="p-3.5 border-b border-foreground/10 dark:border-white/10 flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+                  <div className="inline-flex rounded-lg border border-foreground/15 dark:border-white/15 p-0.5 bg-background w-fit">
+                    <button
+                      type="button"
+                      onClick={() => setViewFilter('office_bearers')}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                        viewFilter === 'office_bearers'
+                          ? 'bg-primary text-white'
+                          : 'text-muted hover:text-foreground'
+                      }`}
+                    >
+                      Office Bearers
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewFilter('all')}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                        viewFilter === 'all'
+                          ? 'bg-primary text-white'
+                          : 'text-muted hover:text-foreground'
+                      }`}
+                    >
+                      All Members ({users.length})
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, email, or position..."
+                    className="bg-background border border-foreground/15 dark:border-white/15 rounded-lg px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary sm:w-56"
+                  />
+                </div>
+                <div className="hidden sm:block overflow-x-auto max-h-[520px] overflow-y-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] text-xs text-muted">
@@ -316,8 +365,14 @@ const RoleManager = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-foreground/[0.07] dark:divide-white/[0.07]">
-                      {users.map((user) => (
-                        <tr key={user.uid} className="hover:bg-foreground/[0.02] dark:hover:bg-white/[0.02]">
+                      {filteredUsers.map((user) => (
+                        <tr
+                          key={user.uid}
+                          onClick={() => setSelectedUser(user.uid)}
+                          className={`cursor-pointer hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03] ${
+                            selectedUser === user.uid ? 'bg-primary/5' : ''
+                          }`}
+                        >
                           <td className="px-5 py-3.5">
                             <p className="text-sm font-semibold text-foreground">{user.name}</p>
                             <p className="text-xs text-muted">{user.email}</p>
@@ -359,8 +414,14 @@ const RoleManager = () => {
 
                 {/* Mobile User List */}
                 <div className="sm:hidden divide-y divide-foreground/10 dark:divide-white/10">
-                  {users.map((user) => (
-                    <div key={user.uid} className="p-4 flex items-start justify-between gap-3">
+                  {filteredUsers.map((user) => (
+                    <div
+                      key={user.uid}
+                      onClick={() => setSelectedUser(user.uid)}
+                      className={`p-4 flex items-start justify-between gap-3 cursor-pointer ${
+                        selectedUser === user.uid ? 'bg-primary/5' : ''
+                      }`}
+                    >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground truncate">{user.name}</p>
                         <p className="text-xs text-muted truncate">{user.email}</p>

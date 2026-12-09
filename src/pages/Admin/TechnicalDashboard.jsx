@@ -271,6 +271,35 @@ export default function TechnicalDashboard() {
           </div>
         )}
 
+        {dashboardData?.securityPosture && (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+            <div className="flex items-center gap-2 text-base font-semibold text-white mb-3">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              NIST CSF &amp; OWASP Top 10 Security Posture
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">NIST CSF</p>
+                {Object.entries(dashboardData.securityPosture.nistCsf || {}).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-2 border-b border-slate-800/70 py-1">
+                    <span className="uppercase font-semibold text-purple-300">{k}</span>
+                    <span className="text-slate-300 text-right">{v}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">OWASP Top 10</p>
+                {Object.entries(dashboardData.securityPosture.owaspTop10 || {}).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-2 border-b border-slate-800/70 py-1">
+                    <span className="font-mono text-slate-300">{k}</span>
+                    <span className="font-semibold text-emerald-400">{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {auditData && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="flex items-center gap-2 text-base font-semibold text-white mb-3">

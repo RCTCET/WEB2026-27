@@ -4,6 +4,7 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import AdminShell from '../../Components/Admin/AdminShell';
 
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const CHATBOT_URL = import.meta.env.VITE_CHATBOT_API_URL || 'https://rotobot.onrender.com';
 
 const TechDashboard = () => {
   const { getToken, hasPermission } = useAdminAuth();
@@ -142,6 +143,26 @@ const TechDashboard = () => {
       subtitle="In-memory cache diagnostics and Google Sheets sync outbox"
       headerActions={
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setActionMsg(null);
+              try {
+                const res = await fetch(`${CHATBOT_URL}/`);
+                setActionMsg(res.ok ? 'RotoBot is awake and online.' : `RotoBot responded (${res.status}).`);
+              } catch {
+                setActionMsg('RotoBot ping sent (waking up on Render).');
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-foreground/15 dark:border-white/15 text-xs font-medium text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
+          >
+            <Activity size={14} />
+            Ping RotoBot
+          </button>
           {canReadDiagnostics && (
             <button
               type="button"

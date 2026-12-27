@@ -301,6 +301,10 @@ const MemberPortal = () => {
                           <button
                             type="button"
                             onClick={() => {
+                              if (cert.certificateUrl && /^https?:\/\//i.test(cert.certificateUrl)) {
+                                window.open(cert.certificateUrl, '_blank', 'noopener,noreferrer');
+                                return;
+                              }
                               const w = window.open('', '_blank', 'width=900,height=650');
                               if (!w) return;
                               w.document.write(`

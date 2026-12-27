@@ -38,6 +38,7 @@ const AdminTechDashboard = lazy(() => import('./pages/Admin/TechDashboard'));
 const AdminPoaReports = lazy(() => import('./pages/Admin/PoaReports'));
 const AdminCalendar = lazy(() => import('./pages/Admin/CalendarPage'));
 const AdminBudget = lazy(() => import('./pages/Admin/BudgetTracker'));
+const AdminMessages = lazy(() => import('./pages/Admin/MessagesPage'));
 const TechnicalDashboard = lazy(() => import('./pages/Admin/TechnicalDashboard'));
 const AdminChangePassword = lazy(() => import('./pages/Admin/ChangePassword'));
 const MemberPortal = lazy(() => import('./pages/MemberPortal'));
@@ -123,6 +124,7 @@ function App() {
                 <Route path="/admin/poa-reports" element={<ProtectedRoute allowAuthenticated={true}><AdminPoaReports /></ProtectedRoute>} />
                 <Route path="/admin/calendar" element={<ProtectedRoute allowAuthenticated={true}><AdminCalendar /></ProtectedRoute>} />
                 <Route path="/admin/budget" element={<ProtectedRoute requiredPermission="finance:read"><AdminBudget /></ProtectedRoute>} />
+                <Route path="/admin/messages" element={<ProtectedRoute requiredPermission="contact:read"><AdminMessages /></ProtectedRoute>} />
                 <Route path="/admin/technical/inside" element={<TechnicalDashboard />} />
 
                 {/* ── Public routes (with Layout) ── */}

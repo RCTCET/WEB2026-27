@@ -13,6 +13,7 @@ import {
   FileText,
   Calendar,
   Wallet,
+  Mail,
 } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import ThemeToggle from '../themeButton';
@@ -56,6 +57,7 @@ const AdminShell = ({
     hasPermission('calendar:bod:read') ||
     hasPermission('calendar:bod:write');
   const canViewBudget = hasPermission('finance:read') || hasPermission('finance:write');
+  const canViewMessages = hasPermission('contact:read');
 
   const navItems = [
     {
@@ -95,6 +97,13 @@ const AdminShell = ({
       icon: Wallet,
       visible: canViewBudget,
       match: (path) => path === '/admin/budget',
+    },
+    {
+      label: 'Messages',
+      to: '/admin/messages',
+      icon: Mail,
+      visible: canViewMessages,
+      match: (path) => path === '/admin/messages',
     },
     {
       label: 'Attendance Log',

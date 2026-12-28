@@ -10,9 +10,11 @@ const TechDashboard = () => {
   const { getToken, hasPermission } = useAdminAuth();
   const canReadDiagnostics = hasPermission('system:diagnostics:read');
   const canManageCache = hasPermission('cache:manage');
+  const canViewAudit = hasPermission('roles:manage');
 
   const [cacheStats, setCacheStats] = useState(null);
   const [failures, setFailures] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState(null);
   const [error, setError] = useState(null);
@@ -38,6 +40,13 @@ const TechDashboard = () => {
       if (syncRes.ok) {
         const syncData = await syncRes.json();
         setFailures(Array.isArray(syncData.failures) ? syncData.failures : []);
+      }
+      if (canViewAudit) {
+        const auditRes = await fetch(`${BACKEND_URL}/api/admin/security-audit`, { headers });
+        if (auditRes.ok) {
+          const auditData = await auditRes.json();
+          setAuditLogs(Array.isArray(auditData.logs) ? auditData.logs : []);
+        }
       }
     } catch (err) {
       setError(err.message || 'Failed to load system diagnostics.');
@@ -284,6 +293,38 @@ const TechDashboard = () => {
           )}
         </div>
       </div>
+
+      {canViewAudit && (
+        <div className="mt-6 rounded-2xl border border-foreground/10 dark:border-white/10 bg-surface p-5">
+          <h2 className="text-sm font-bold text-foreground mb-3">Security Audit &amp; Honeypot Feed ({auditLogs.length})</h2>
+          {auditLogs.length === 0 ? (
+            <p className="text-xs text-muted">No security events logged yet.</p>
+          ) : (
+            <div className="overflow-x-auto max-h-72 overflow-y-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-foreground/10 text-muted">
+                  <tr>
+                    <th className="py-2 pr-3">Time</th>
+                    <th className="py-2 pr-3">Action</th>
+                    <th className="py-2 pr-3">Resource</th>
+                    <th className="py-2">Outcome</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-foreground/5">
+                  {auditLogs.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-1.5 pr-3 text-muted whitespace-nowrap">{l.timestamp ? new Date(l.timestamp).toLocaleString() : '-'}</td>
+                      <td className="py-1.5 pr-3 font-mono font-semibold">{l.action}</td>
+                      <td className="py-1.5 pr-3 text-muted">{l.resource}</td>
+                      <td className="py-1.5">{l.outcome}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </AdminShell>
   );
 };

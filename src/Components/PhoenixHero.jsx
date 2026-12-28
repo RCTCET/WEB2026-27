@@ -534,10 +534,12 @@ export default function PhoenixHero() {
           {/* Left Hero Editorial Column (centered on mobile, left-aligned on desktop) */}
           <div ref={leftHeroContentRef} className="max-w-xs sm:max-w-sm md:max-w-md pointer-events-auto text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-2 mb-2.5 sm:mb-3">
-              <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse shadow-[0_0_8px_#F97316]" />
               <span
-                className={`font-mono text-[10px] tracking-[0.25em] uppercase font-bold ${
-                  isDark ? "text-[#F97316]" : "text-[#EA580C]"
+                className={`font-mono text-[10px] tracking-[0.25em] uppercase font-bold px-2.5 py-0.5 rounded-full backdrop-blur-md ${
+                  isDark
+                    ? "text-[#F97316] bg-black/35 border border-white/10"
+                    : "text-white bg-black/45 border border-white/20 shadow-sm"
                 }`}
               >
                 TCET MUMBAI // RID 3141
@@ -545,12 +547,10 @@ export default function PhoenixHero() {
             </div>
 
             <h2
-              className={`text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight leading-[1.05] mb-2.5 sm:mb-4 font-sans drop-shadow-sm ${
-                isDark ? "text-white" : "text-[#181513]"
-              }`}
+              className="text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight leading-[1.05] mb-2.5 sm:mb-4 font-sans text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)]"
             >
               IGNITE YOUR SOUL <br />
-              <span className="text-[#F97316]">IN SERVICE.</span>
+              <span className="text-[#FB923C] drop-shadow-[0_2px_14px_rgba(249,115,22,0.45)]">IN SERVICE.</span>
             </h2>
 
             {/* Subtitle with soft backdrop blur scrim in Light Mode so text stays 100% legible over clouds */}
@@ -670,24 +670,20 @@ export default function PhoenixHero() {
           </div>
         </div>
 
-        {/* Scroll Indicator */}
+        {/* Scroll Indicator (positioned cleanly below hero content, never overlapping IGNITE wordmark) */}
         <div
           ref={scrollIndicatorRef}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none select-none"
+          className="absolute bottom-4 right-5 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-40 flex flex-col items-center gap-1.5 pointer-events-none select-none"
         >
           <span
-            className={`font-mono text-[9px] tracking-[0.3em] uppercase font-bold ${
-              !isDark ? "text-neutral-600" : "text-neutral-300"
-            }`}
+            className="font-mono text-[9px] tracking-[0.28em] uppercase font-bold px-3 py-1 rounded-full bg-black/45 backdrop-blur-md text-white/95 border border-white/15 shadow-sm"
           >
             SCROLL TO IGNITE
           </span>
           <div
-            className={`w-5 h-8 rounded-full border flex items-start justify-center p-1 ${
-              !isDark ? "border-neutral-400" : "border-orange-500/40"
-            }`}
+            className="w-5 h-7 rounded-full border border-white/40 bg-black/25 backdrop-blur-sm flex items-start justify-center p-1"
           >
-            <div className="w-1 h-2 rounded-full bg-[#F97316] animate-bounce" />
+            <div className="w-1 h-1.5 rounded-full bg-[#FB923C] animate-bounce" />
           </div>
         </div>
       </section>

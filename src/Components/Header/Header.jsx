@@ -108,7 +108,7 @@ function Header() {
     <header
       className={`sticky z-[100] transition-all duration-500 ease-in-out ${isScrolled
         ? "top-4 mx-auto w-[95vw] lg:w-[90vw] xl:w-[85vw] rounded-full shadow-[0_8px_25px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.5)] py-2 px-6 md:px-8 lg:px-10 bg-card/85 backdrop-blur-2xl border border-primary/20"
-        : "top-0 mx-auto w-full rounded-none shadow-sm py-4 px-6 md:px-8 lg:px-10 bg-card/95 backdrop-blur-md border-b border-primary/10"
+        : "top-0 mx-auto w-full rounded-none py-3.5 px-6 md:px-8 lg:px-10 bg-card/45 dark:bg-card/35 backdrop-blur-xl border-b border-white/25 dark:border-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.08)]"
         }`}
     >
       <div className="max-w-screen-xl mx-auto flex justify-between items-center relative">

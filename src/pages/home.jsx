@@ -8,6 +8,7 @@ import EndeavorsCarousel from '../Components/EndeavorsCarousel'
 import Anantya from '../Components/aboutSection';
 import RotaractClubLayout from "../Components/heroSection";
 import { Magazine } from '../Components/Magazine';
+import FlagshipAccordion from '../Components/FlagshipAccordion';
 import { lazy } from "react";
 
 const Chatbot = lazy(() => import("../Components/Chatbot/Chatbot"));
@@ -37,6 +38,7 @@ const Home = () => {
         <Anantya />
         <Suspense fallback={<div>Loading...</div>}>
           <Magazine />
+          <FlagshipAccordion />
           <Legacy />
           <EndeavorsCarousel />
           <MomentsFrame />

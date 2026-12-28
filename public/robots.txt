@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /member/
+
+Sitemap: https://www.rc.tcetmumbai.in/sitemap.xml
